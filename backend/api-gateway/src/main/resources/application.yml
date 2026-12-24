@@ -1,0 +1,102 @@
+spring:
+  application:
+    name: api-gateway
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/travelbook}
+          jwk-set-uri: ${KEYCLOAK_JWKS_URI:http://localhost:8180/realms/travelbook/protocol/openid-connect/certs}
+          audiences: travelbook-api
+  data:
+    redis:
+      # Redis lỗi thì request vẫn đi qua, chỉ mất giới hạn tần suất.
+      url: ${CACHE_REDIS_URL:redis://localhost:6380/0}
+      timeout: 200ms
+      connect-timeout: 200ms
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 1000
+            response-timeout: 10s
+          routes:
+            - id: catalog
+              uri: ${CATALOG_URL:http://localhost:8102}
+              predicates:
+                - Path=/api/v1/properties/**,/api/v1/locations,/api/v1/amenities,/api/v1/supplier/properties/**,/api/v1/admin/properties/**
+            - id: booking
+              uri: ${BOOKING_URL:http://localhost:8103}
+              predicates:
+                - Path=/api/v1/availability,/api/v1/room-types/**,/api/v1/bookings/**,/api/v1/supplier/room-types/**
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8090}
+  shutdown: graceful
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  health:
+    redis:
+      enabled: false
+  otlp:
+    metrics:
+      export:
+        enabled: false
+travelbook:
+  gateway:
+    # Chỉ tin X-Forwarded-For khi request đến từ các địa chỉ này (BFF Next.js).
+    trusted-proxies: ${TRUSTED_PROXIES:127.0.0.1/32,::1/128}
+  rate-limit:
+    window: 15m
+    # Nhân mọi giới hạn; profile dev đặt cao hơn.
+    multiplier: ${RATE_LIMIT_MULTIPLIER:1}
+    # Lấy chính sách đầu tiên khớp. Số liệu theo NFR mục Rate Limiting, trừ "authenticated".
+    policies:
+      - name: booking-create
+        methods: POST
+        paths: /api/v1/bookings
+        key: USER
+        limit: 10
+      - name: payment
+        paths: /api/v1/payments/**
+        key: USER
+        limit: 30
+      - name: supplier-write
+        methods: POST,PUT,PATCH,DELETE
+        paths: /api/v1/supplier/**
+        key: USER
+        limit: 200
+      - name: admin
+        paths: /api/v1/admin/**
+        key: USER
+        limit: 500
+      - name: search
+        methods: GET
+        paths: /api/v1/properties,/api/v1/locations,/api/v1/availability
+        key: USER
+        limit: 300
+      # NFR không nêu nhóm này. Checkout hỏi trạng thái mỗi 2 giây nên cần khoảng 450 lần mỗi 15 phút.
+      - name: authenticated
+        paths: /api/v1/bookings/**,/api/v1/supplier/**
+        key: USER
+        limit: 1000
+      - name: public
+        paths: /**
+        key: IP
+        limit: 100
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+travelbook:
+  rate-limit:
+    multiplier: ${RATE_LIMIT_MULTIPLIER:100}

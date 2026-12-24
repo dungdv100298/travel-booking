@@ -1,0 +1,11 @@
+.DS_Store
+.idea/
+*.iml
+.env
+.env.local
+__pycache__/
+
+# Chỉ giữ trên máy, không đưa lên repo public
+.claude/
+.codex/
+requirements/

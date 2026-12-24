@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-be-vietnam), system-ui, sans-serif;
+
+  --color-brand-50: #eef4ff;
+  --color-brand-100: #dbe7ff;
+  --color-brand-600: #1a56db;
+  --color-brand-700: #1646b6;
+  --color-brand-800: #14398f;
+
+  --color-ink: #1b2433;
+  --color-muted: #556074;
+  --color-line: #d9dee7;
+  --color-control: #8791a3;
+  --color-surface: #f6f7f9;
+}
+
+@layer base {
+  body {
+    @apply bg-white text-base text-ink antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-600;
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  dialog::backdrop {
+    background: rgb(15 23 42 / 0.55);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* react-day-picker: ô ngày 44px trên cảm ứng, theo màu thương hiệu. */
+/* Lặp class để thắng style.css của thư viện, vốn được tải sau. */
+.rdp-root.rdp-root {
+  --rdp-accent-color: var(--color-brand-600);
+  --rdp-accent-background-color: var(--color-brand-50);
+  --rdp-day-height: 44px;
+  --rdp-day-width: 44px;
+  --rdp-day_button-height: 44px;
+  --rdp-day_button-width: 44px;
+  --rdp-nav_button-height: 44px;
+  --rdp-nav_button-width: 44px;
+  font-size: 0.9375rem;
+}

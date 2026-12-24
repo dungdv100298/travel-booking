@@ -1,0 +1,501 @@
+openapi: 3.1.0
+info:
+  title: Travel Booking - Booking API
+  version: 1.0.0
+  description: |
+    Tồn phòng, giá theo đêm, giữ chỗ và booking. Quy ước chung giống `catalog.yaml`.
+
+    - Kỳ lưu trú `checkIn`/`checkOut`: đêm của ngày `checkOut` không tính.
+    - Khoảng ngày của lịch `from`/`to`: tính cả hai đầu.
+    - "Hôm nay" tính theo Asia/Ho_Chi_Minh.
+    - Đêm chưa được supplier mở bán có trạng thái `NOT_OPEN` và không đặt được.
+servers:
+  - url: http://localhost:8090
+security:
+  - bearerAuth: []
+tags:
+  - name: public
+  - name: client
+  - name: supplier
+
+paths:
+  /api/v1/availability:
+    get:
+      tags: [public]
+      operationId: getAvailability
+      summary: Phòng còn và giá của các property cho một kỳ lưu trú
+      description: |
+        Dùng cho cả thẻ kết quả tìm kiếm và trang chi tiết. Đọc thẳng database, không cache.
+        Property không tồn tại hoặc chưa duyệt bị bỏ khỏi kết quả.
+      security: []
+      parameters:
+        - {name: propertyIds, in: query, required: true, description: 'Cách nhau dấu phẩy hoặc lặp lại, tối đa 50', schema: {type: array, minItems: 1, maxItems: 50, items: {type: integer, format: int64}}, style: form, explode: false}
+        - {name: checkIn, in: query, required: true, schema: {type: string, format: date}}
+        - {name: checkOut, in: query, required: true, schema: {type: string, format: date}}
+        - {name: rooms, in: query, schema: {type: integer, minimum: 1, maximum: 10, default: 1}}
+        - {name: adults, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 1}}
+        - {name: children, in: query, schema: {type: integer, minimum: 0, maximum: 100, default: 0}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/PropertyAvailability'}}
+              example:
+                - propertyId: 1
+                  roomTypes:
+                    - roomTypeId: 11
+                      availableRooms: 3
+                      bookable: true
+                      reason: null
+                      price:
+                        nightlyPrices: [{date: '2027-01-20', price: 850000}, {date: '2027-01-21', price: 850000}, {date: '2027-01-22', price: 850000}]
+                        averageNightlyPrice: 850000
+                        subtotal: 2550000
+                        taxAmount: 255000
+                        serviceFee: 127500
+                        discountAmount: 0
+                        totalAmount: 2932500
+        '400': {$ref: '#/components/responses/ValidationError'}
+
+  /api/v1/room-types/{roomTypeId}/calendar:
+    get:
+      tags: [public]
+      operationId: getPublicCalendar
+      summary: Lịch giá công khai
+      security: []
+      parameters:
+        - {$ref: '#/components/parameters/RoomTypeId'}
+        - {name: from, in: query, required: true, schema: {type: string, format: date}}
+        - {name: to, in: query, required: true, description: Tối đa 100 ngày tính cả hai đầu, schema: {type: string, format: date}}
+      responses:
+        '200':
+          description: Đủ mọi ngày trong khoảng, theo thứ tự ngày
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PublicCalendar'}
+              example:
+                roomTypeId: 11
+                days:
+                  - {date: '2027-01-20', status: AVAILABLE, price: 850000, availableRooms: 3}
+                  - {date: '2027-01-21', status: SOLD_OUT, price: 850000, availableRooms: 0}
+                  - {date: '2027-01-22', status: NOT_OPEN, price: null, availableRooms: 0}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '404': {$ref: '#/components/responses/NotFound'}
+
+  /api/v1/bookings:
+    post:
+      tags: [client]
+      operationId: createBooking
+      summary: Tạo booking PENDING và giữ chỗ 15 phút (quyền `booking:create`)
+      description: |
+        Khách điền thông tin xong mới gọi; đồng hồ giữ chỗ chạy từ lúc này.
+
+        - `Idempotency-Key`: tạo một lần cho mỗi lần checkout, giữ nguyên khi gửi lại. Gửi lại đúng nội dung trả
+          200 kèm booking đã tạo (kể cả khi booking đó đã hủy). Cùng key mà khác nội dung trả 422.
+          Lần trước trả lỗi thì key chưa bị dùng, gửi lại được.
+        - `expectedTotalAmount`: tổng tiền khách đang thấy. Nếu gửi và giá đã đổi, trả 409 `PRICE_CHANGED`, không giữ chỗ.
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 8, maxLength: 100, pattern: '^[A-Za-z0-9_-]+$'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateBookingRequest'}
+            example:
+              roomTypeId: 11
+              checkIn: '2027-01-20'
+              checkOut: '2027-01-23'
+              rooms: 1
+              adults: 2
+              children: 0
+              guest: {fullName: Nguyễn Văn A, email: nguyenvana@example.com, phone: 0912 345 678}
+              specialRequests: Phòng tầng cao nếu có
+              expectedTotalAmount: 2932500
+      responses:
+        '201':
+          description: Đã giữ chỗ
+          content: {application/json: {schema: {$ref: '#/components/schemas/Booking'}}}
+        '200':
+          description: Gửi trùng Idempotency-Key, trả booking đã tạo trước đó
+          content: {application/json: {schema: {$ref: '#/components/schemas/Booking'}}}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '404':
+          description: '`NOT_FOUND`: loại phòng không tồn tại, ngừng bán hoặc property chưa mở'
+          content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}
+        '409':
+          description: |
+            - `ROOM_UNAVAILABLE`: hết phòng, bị chặn hoặc chưa mở bán; `unavailableDates` liệt kê các đêm đó
+            - `PRICE_CHANGED`: giá khác `expectedTotalAmount`; `currentTotalAmount` là tổng mới
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+              example:
+                title: Conflict
+                status: 409
+                code: ROOM_UNAVAILABLE
+                detail: Phòng vừa hết trong khoảng ngày bạn chọn
+                unavailableDates: ['2027-01-21']
+        '422':
+          description: '`IDEMPOTENCY_KEY_REUSED` hoặc `CAPACITY_EXCEEDED` (số khách vượt sức chứa)'
+          content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}
+        '503':
+          description: '`RESOURCE_BUSY`: quá nhiều người cùng đặt phòng này; gửi lại với cùng Idempotency-Key sau `Retry-After`'
+          content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}
+    get:
+      tags: [client]
+      operationId: listMyBookings
+      summary: Booking của tôi, mới tạo đứng trước
+      parameters:
+        - name: group
+          in: query
+          description: |
+            Tab ở trang "Đặt phòng của tôi". Bỏ trống là tất cả.
+            UPCOMING: PENDING, PENDING_SUPPLIER, CONFIRMED. STAYING: CHECKED_IN.
+            PAST: CHECKED_OUT, NO_SHOW. CANCELLED: CANCELLED, REFUNDED.
+          schema: {type: string, enum: [UPCOMING, STAYING, PAST, CANCELLED]}
+        - {name: cursor, in: query, schema: {type: string}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        '200':
+          description: OK
+          content: {application/json: {schema: {$ref: '#/components/schemas/BookingList'}}}
+        '400': {$ref: '#/components/responses/ValidationError'}
+
+  /api/v1/bookings/{bookingId}:
+    parameters:
+      - {$ref: '#/components/parameters/BookingId'}
+    get:
+      tags: [client]
+      operationId: getMyBooking
+      summary: Chi tiết booking của tôi
+      responses:
+        '200':
+          description: OK
+          content: {application/json: {schema: {$ref: '#/components/schemas/Booking'}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+
+  /api/v1/bookings/{bookingId}/cancel:
+    parameters:
+      - {$ref: '#/components/parameters/BookingId'}
+    post:
+      tags: [client]
+      operationId: cancelBooking
+      summary: Hủy booking đang PENDING và nhả phòng
+      description: |
+        Booking PENDING chưa thu tiền nên không có hoàn tiền. Hủy booking đã thanh toán, kèm API xem trước
+        số tiền hoàn, sẽ thêm ở đợt thanh toán.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: {type: string, minLength: 1, maxLength: 500}
+      responses:
+        '200':
+          description: Đã hủy
+          content: {application/json: {schema: {$ref: '#/components/schemas/Booking'}}}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: '`BOOKING_NOT_PENDING`: booking đã hủy, hết hạn hoặc không còn PENDING'
+          content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}
+
+  /api/v1/supplier/room-types/{roomTypeId}/inventory:
+    parameters:
+      - {$ref: '#/components/parameters/RoomTypeId'}
+    get:
+      tags: [supplier]
+      operationId: getInventory
+      summary: Lịch tồn phòng và giá của loại phòng mình sở hữu (quyền `inventory:write`)
+      parameters:
+        - {name: from, in: query, required: true, schema: {type: string, format: date}}
+        - {name: to, in: query, required: true, description: Tối đa 100 ngày tính cả hai đầu, schema: {type: string, format: date}}
+      responses:
+        '200':
+          description: OK
+          content: {application/json: {schema: {$ref: '#/components/schemas/SupplierInventory'}}}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      tags: [supplier]
+      operationId: updateInventory
+      summary: Mở bán, đặt giá, đặt số phòng, chặn hoặc bỏ chặn theo khoảng ngày
+      description: |
+        Áp dụng cho mọi ngày từ `from` đến hết `to`, hoặc chỉ các thứ trong `daysOfWeek`. Field bỏ trống thì giữ
+        nguyên. Đêm chưa mở bán sẽ được mở với giá trị gửi lên; field nào thiếu lấy `basePrice`, `totalRooms`
+        của loại phòng. Tất cả các đêm cùng thành công hoặc cùng thất bại. Không đổi giá của booking đã tạo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UpdateInventoryRequest'}
+            example: {from: '2027-01-25', to: '2027-02-02', price: 1500000}
+      responses:
+        '200':
+          description: Lịch của khoảng `from` - `to` sau khi lưu
+          content: {application/json: {schema: {$ref: '#/components/schemas/SupplierInventory'}}}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: '`INVENTORY_BELOW_BOOKED`: `totalRooms` nhỏ hơn số phòng đã giữ hoặc đã đặt của một đêm'
+          content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}
+        '422':
+          description: '`TOTAL_EXCEEDS_ROOMS`: `totalRooms` lớn hơn số phòng thực tế của loại phòng'
+          content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}
+        '503':
+          description: '`RESOURCE_BUSY`'
+          content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}
+
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+
+  parameters:
+    RoomTypeId: {name: roomTypeId, in: path, required: true, schema: {type: integer, format: int64}}
+    BookingId: {name: bookingId, in: path, required: true, schema: {type: integer, format: int64}}
+
+  responses:
+    ValidationError:
+      description: '`VALIDATION_ERROR`'
+      content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}
+    NotFound:
+      description: '`NOT_FOUND`'
+      content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}
+
+  schemas:
+    BookingStatus:
+      type: string
+      description: Đợt này chỉ phát sinh PENDING và CANCELLED.
+      enum: [PENDING, PENDING_SUPPLIER, CONFIRMED, CHECKED_IN, CHECKED_OUT, CANCELLED, NO_SHOW, REFUNDED]
+
+    NightlyPrice:
+      type: object
+      required: [date, price]
+      properties:
+        date: {type: string, format: date}
+        price: {type: integer, format: int64, description: Giá một phòng một đêm}
+
+    PriceBreakdown:
+      type: object
+      description: |
+        `subtotal` = tổng giá các đêm × số phòng. `taxAmount` = 10% `subtotal`. `serviceFee` theo bậc của
+        `subtotal`: dưới 1.000.000 là 50.000; đến 5.000.000 là 5%; trên đó là 3%, tối đa 500.000.
+        `totalAmount` = `subtotal` + `taxAmount` + `serviceFee` - `discountAmount`.
+      required: [nightlyPrices, averageNightlyPrice, subtotal, taxAmount, serviceFee, discountAmount, totalAmount]
+      properties:
+        nightlyPrices: {type: array, items: {$ref: '#/components/schemas/NightlyPrice'}}
+        averageNightlyPrice: {type: integer, format: int64}
+        subtotal: {type: integer, format: int64}
+        taxAmount: {type: integer, format: int64}
+        serviceFee: {type: integer, format: int64}
+        discountAmount: {type: integer, format: int64, description: Luôn là 0 cho đến khi có coupon}
+        totalAmount: {type: integer, format: int64}
+
+    PropertyAvailability:
+      type: object
+      required: [propertyId, roomTypes]
+      properties:
+        propertyId: {type: integer, format: int64}
+        roomTypes: {type: array, items: {$ref: '#/components/schemas/RoomTypeAvailability'}}
+
+    RoomTypeAvailability:
+      type: object
+      required: [roomTypeId, availableRooms, bookable, reason, price]
+      properties:
+        roomTypeId: {type: integer, format: int64}
+        availableRooms: {type: integer, description: Số phòng còn ở đêm ít phòng nhất}
+        bookable: {type: boolean}
+        reason: {type: [string, 'null'], enum: [NOT_ENOUGH_ROOMS, CAPACITY_EXCEEDED, null], description: Lý do khi `bookable` là false}
+        price:
+          description: null khi có đêm chưa mở bán
+          oneOf: [{$ref: '#/components/schemas/PriceBreakdown'}, {type: 'null'}]
+
+    PublicCalendar:
+      type: object
+      required: [roomTypeId, days]
+      properties:
+        roomTypeId: {type: integer, format: int64}
+        days: {type: array, items: {$ref: '#/components/schemas/PublicCalendarDay'}}
+
+    PublicCalendarDay:
+      type: object
+      required: [date, status, price, availableRooms]
+      properties:
+        date: {type: string, format: date}
+        status: {type: string, enum: [AVAILABLE, SOLD_OUT, BLOCKED, NOT_OPEN]}
+        price: {type: [integer, 'null'], format: int64}
+        availableRooms: {type: integer}
+
+    Guest:
+      type: object
+      required: [fullName, email, phone]
+      properties:
+        fullName: {type: string, minLength: 1, maxLength: 200}
+        email: {type: string, format: email, maxLength: 254}
+        phone: {type: string, description: 'Số Việt Nam 0xxxxxxxxx hoặc quốc tế +xxxxxxxx; cho phép dấu cách. Trả về đã bỏ dấu cách.', example: 0912 345 678}
+
+    CreateBookingRequest:
+      type: object
+      required: [roomTypeId, checkIn, checkOut, rooms, adults, children, guest]
+      properties:
+        roomTypeId: {type: integer, format: int64}
+        checkIn: {type: string, format: date, description: Từ hôm nay trở đi}
+        checkOut: {type: string, format: date, description: Sau `checkIn`; tối đa 30 đêm}
+        rooms: {type: integer, minimum: 1, maximum: 10}
+        adults: {type: integer, minimum: 1, maximum: 100}
+        children: {type: integer, minimum: 0, maximum: 100}
+        guest: {$ref: '#/components/schemas/Guest'}
+        specialRequests: {type: [string, 'null'], maxLength: 500}
+        expectedTotalAmount: {type: [integer, 'null'], format: int64}
+
+    BookingProperty:
+      type: object
+      description: Snapshot tại thời điểm đặt
+      required: [id, slug, name, type, starRating, address, city, imageUrl, checkInTime, checkOutTime]
+      properties:
+        id: {type: integer, format: int64}
+        slug: {type: string}
+        name: {type: string}
+        type: {type: string, enum: [HOTEL, HOMESTAY, VILLA, RESORT, APARTMENT]}
+        starRating: {type: [integer, 'null']}
+        address: {type: string, example: '36 Hàng Mã, Hoàn Kiếm, Hà Nội'}
+        city: {type: string}
+        imageUrl: {type: [string, 'null']}
+        checkInTime: {type: string}
+        checkOutTime: {type: string}
+
+    BookingSummary:
+      type: object
+      required: [id, code, status, canCancel, property, roomType, checkIn, checkOut, nights, rooms, adults, children, totalAmount, expiresAt, createdAt]
+      properties:
+        id: {type: integer, format: int64}
+        code: {type: string, example: TBK-2027-00045231}
+        status: {$ref: '#/components/schemas/BookingStatus'}
+        canCancel: {type: boolean}
+        property: {$ref: '#/components/schemas/BookingProperty'}
+        roomType:
+          type: object
+          required: [id, name]
+          properties:
+            id: {type: integer, format: int64}
+            name: {type: string}
+        checkIn: {type: string, format: date}
+        checkOut: {type: string, format: date}
+        nights: {type: integer}
+        rooms: {type: integer}
+        adults: {type: integer}
+        children: {type: integer}
+        totalAmount: {type: integer, format: int64}
+        expiresAt:
+          type: [string, 'null']
+          format: date-time
+          description: |
+            Hạn giữ chỗ, chỉ có khi PENDING. Job nhả phòng chạy mỗi 10 giây nên booking có thể còn PENDING
+            vài giây sau hạn; frontend coi là hết hạn ngay khi qua `expiresAt`.
+        createdAt: {type: string, format: date-time}
+
+    BookingList:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/BookingSummary'}}
+        nextCursor: {type: [string, 'null']}
+
+    Booking:
+      allOf:
+        - {$ref: '#/components/schemas/BookingSummary'}
+        - type: object
+          required: [guest, specialRequests, price, cancellationPolicy, confirmationMode, cancellation, statusHistory, serverTime]
+          properties:
+            guest: {$ref: '#/components/schemas/Guest'}
+            specialRequests: {type: [string, 'null']}
+            price: {$ref: '#/components/schemas/PriceBreakdown'}
+            cancellationPolicy: {type: string, enum: [FLEXIBLE, MODERATE, STRICT, NON_REFUNDABLE]}
+            confirmationMode: {type: string, enum: [INSTANT, MANUAL]}
+            cancellation: {oneOf: [{$ref: '#/components/schemas/Cancellation'}, {type: 'null'}]}
+            statusHistory: {type: array, items: {$ref: '#/components/schemas/BookingStatusChange'}}
+            serverTime: {type: string, format: date-time, description: Giờ server lúc trả lời; dùng để bù lệch đồng hồ khi đếm ngược}
+
+    Cancellation:
+      type: object
+      required: [by, reason, at]
+      properties:
+        by: {type: string, enum: [CLIENT, SYSTEM], description: SYSTEM là hết hạn giữ chỗ}
+        reason: {type: string}
+        at: {type: string, format: date-time}
+
+    BookingStatusChange:
+      type: object
+      required: [status, actor, reason, at]
+      properties:
+        status: {$ref: '#/components/schemas/BookingStatus'}
+        actor: {type: string, enum: [CLIENT, SYSTEM]}
+        reason: {type: [string, 'null']}
+        at: {type: string, format: date-time}
+
+    SupplierInventory:
+      type: object
+      required: [roomTypeId, propertyId, roomTypeName, basePrice, totalRooms, days]
+      properties:
+        roomTypeId: {type: integer, format: int64}
+        propertyId: {type: integer, format: int64}
+        roomTypeName: {type: string}
+        basePrice: {type: integer, format: int64}
+        totalRooms: {type: integer}
+        days: {type: array, description: Đủ mọi ngày trong khoảng theo thứ tự ngày, items: {$ref: '#/components/schemas/InventoryDay'}}
+
+    InventoryDay:
+      type: object
+      required: [date, open, blocked, blockReason, price, total, held, booked, available]
+      properties:
+        date: {type: string, format: date}
+        open: {type: boolean, description: 'false là chưa mở bán; khi đó price là null và các số là 0'}
+        blocked: {type: boolean}
+        blockReason: {type: [string, 'null']}
+        price: {type: [integer, 'null'], format: int64}
+        total: {type: integer}
+        held: {type: integer, description: 'Đang giữ chỗ, chưa trả tiền'}
+        booked: {type: integer, description: Đã trả tiền}
+        available: {type: integer, description: 'total - held - booked, hoặc 0 khi bị chặn'}
+
+    UpdateInventoryRequest:
+      type: object
+      description: Cần ít nhất một trong `price`, `totalRooms`, `blocked`.
+      required: [from, to]
+      properties:
+        from: {type: string, format: date, description: Từ hôm nay trở đi}
+        to: {type: string, format: date, description: Tối đa 366 ngày tính cả hai đầu}
+        daysOfWeek:
+          type: [array, 'null']
+          description: Bỏ trống là mọi ngày
+          items: {type: string, enum: [MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY]}
+        price: {type: [integer, 'null'], format: int64, minimum: 1000, maximum: 1000000000}
+        totalRooms: {type: [integer, 'null'], minimum: 0}
+        blocked: {type: [boolean, 'null']}
+        blockReason: {type: [string, 'null'], maxLength: 200, description: 'Chỉ dùng khi `blocked: true`'}
+
+    Problem:
+      type: object
+      required: [title, status, code, detail]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        code: {type: string}
+        detail: {type: string, description: 'Câu tiếng Việt, hiển thị được cho người dùng'}
+        instance: {type: string}
+        traceId: {type: string}
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: {type: string}
+              message: {type: string}
+        unavailableDates: {type: array, items: {type: string, format: date}}
+        currentTotalAmount: {type: integer, format: int64}

@@ -1,0 +1,607 @@
+{
+  "realm": "travelbook",
+  "displayName": "TravelBook",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "verifyEmail": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "editUsernameAllowed": false,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "vi",
+    "en"
+  ],
+  "defaultLocale": "vi",
+  "passwordPolicy": "length(8) and notUsername",
+  "defaultSignatureAlgorithm": "RS256",
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 900,
+  "maxFailureWaitSeconds": 900,
+  "minimumQuickLoginWaitSeconds": 60,
+  "quickLoginCheckMilliSeconds": 200,
+  "maxDeltaTimeSeconds": 43200,
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "otpPolicyLookAheadWindow": 1,
+  "defaultRole": {
+    "name": "default-roles-travelbook"
+  },
+  "roles": {
+    "realm": [
+      {
+        "name": "staff",
+        "description": "Vào được khu vực /admin; bắt buộc MFA"
+      },
+      {
+        "name": "client",
+        "description": "Khách hàng",
+        "composite": true,
+        "composites": {
+          "client": {
+            "travelbook-api": [
+              "booking:create"
+            ]
+          }
+        }
+      },
+      {
+        "name": "supplier",
+        "description": "Nhà cung cấp chỗ ở",
+        "composite": true,
+        "composites": {
+          "client": {
+            "travelbook-api": [
+              "property:write",
+              "inventory:write"
+            ]
+          }
+        }
+      },
+      {
+        "name": "supplier_manager",
+        "description": "Staff duyệt supplier và listing",
+        "composite": true,
+        "composites": {
+          "client": {
+            "travelbook-api": [
+              "dashboard:view",
+              "supplier:review",
+              "property:review",
+              "user:lock",
+              "booking:view-all",
+              "audit:view"
+            ]
+          },
+          "realm": [
+            "staff"
+          ]
+        }
+      },
+      {
+        "name": "customer_support",
+        "description": "Staff hỗ trợ khách",
+        "composite": true,
+        "composites": {
+          "client": {
+            "travelbook-api": [
+              "dashboard:view",
+              "user:lock-temporary",
+              "booking:view-all",
+              "booking:cancel-any",
+              "dispute:manage",
+              "refund:approve-limited",
+              "audit:view"
+            ]
+          },
+          "realm": [
+            "staff"
+          ]
+        }
+      },
+      {
+        "name": "finance",
+        "description": "Staff tài chính",
+        "composite": true,
+        "composites": {
+          "client": {
+            "travelbook-api": [
+              "dashboard:view",
+              "booking:view-all",
+              "payout:trigger",
+              "refund:approve",
+              "report:finance",
+              "audit:view"
+            ]
+          },
+          "realm": [
+            "staff"
+          ]
+        }
+      },
+      {
+        "name": "content_manager",
+        "description": "Staff nội dung",
+        "composite": true,
+        "composites": {
+          "client": {
+            "travelbook-api": [
+              "dashboard:view",
+              "content:manage"
+            ]
+          },
+          "realm": [
+            "staff"
+          ]
+        }
+      },
+      {
+        "name": "admin",
+        "description": "Toàn quyền staff",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "staff"
+          ],
+          "client": {
+            "travelbook-api": [
+              "audit:view",
+              "booking:cancel-any",
+              "booking:view-all",
+              "content:manage",
+              "dashboard:view",
+              "dispute:manage",
+              "payout:trigger",
+              "property:review",
+              "refund:approve",
+              "refund:approve-limited",
+              "report:finance",
+              "staff:manage",
+              "supplier:review",
+              "system:configure",
+              "user:lock",
+              "user:lock-temporary"
+            ]
+          }
+        }
+      },
+      {
+        "name": "default-roles-travelbook",
+        "description": "Tài khoản tự đăng ký là khách hàng",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "client"
+          ]
+        }
+      }
+    ],
+    "client": {
+      "travelbook-api": [
+        {
+          "name": "audit:view"
+        },
+        {
+          "name": "booking:cancel-any"
+        },
+        {
+          "name": "booking:create"
+        },
+        {
+          "name": "booking:view-all"
+        },
+        {
+          "name": "content:manage"
+        },
+        {
+          "name": "dashboard:view"
+        },
+        {
+          "name": "dispute:manage"
+        },
+        {
+          "name": "inventory:write"
+        },
+        {
+          "name": "payout:trigger"
+        },
+        {
+          "name": "property:review"
+        },
+        {
+          "name": "property:write"
+        },
+        {
+          "name": "refund:approve"
+        },
+        {
+          "name": "refund:approve-limited"
+        },
+        {
+          "name": "report:finance"
+        },
+        {
+          "name": "staff:manage"
+        },
+        {
+          "name": "supplier:review"
+        },
+        {
+          "name": "system:configure"
+        },
+        {
+          "name": "user:lock"
+        },
+        {
+          "name": "user:lock-temporary"
+        }
+      ]
+    }
+  },
+  "clients": [
+    {
+      "clientId": "travelbook-api",
+      "name": "API",
+      "enabled": true,
+      "bearerOnly": true,
+      "publicClient": false,
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "travelbook-web",
+      "name": "Web (BFF Next.js)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KEYCLOAK_WEB_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:3100/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3100"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:3100/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "travelbook-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "travelbook-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "travelbook-dev-cli",
+      "name": "Chỉ dùng ở dev: lấy token bằng script",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "travelbook-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "travelbook-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": "00000000-0000-4000-8000-000000000101",
+      "username": "client1@travelbook.dev",
+      "email": "client1@travelbook.dev",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Nguyễn Văn",
+      "lastName": "An",
+      "realmRoles": [
+        "client"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev@12345",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000102",
+      "username": "client2@travelbook.dev",
+      "email": "client2@travelbook.dev",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Trần Thị",
+      "lastName": "Bình",
+      "realmRoles": [
+        "client"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev@12345",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000201",
+      "username": "supplier1@travelbook.dev",
+      "email": "supplier1@travelbook.dev",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Lê Minh",
+      "lastName": "Chi",
+      "realmRoles": [
+        "supplier"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev@12345",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000202",
+      "username": "supplier2@travelbook.dev",
+      "email": "supplier2@travelbook.dev",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Phạm Quốc",
+      "lastName": "Dũng",
+      "realmRoles": [
+        "supplier"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev@12345",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000301",
+      "username": "staff1@travelbook.dev",
+      "email": "staff1@travelbook.dev",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Phạm",
+      "lastName": "Mai",
+      "realmRoles": [
+        "supplier_manager"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev@12345",
+          "temporary": false
+        },
+        {
+          "type": "otp",
+          "userLabel": "dev",
+          "secretData": "{\"value\": \"TravelBookDevTotp001\"}",
+          "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000302",
+      "username": "support1@travelbook.dev",
+      "email": "support1@travelbook.dev",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Vũ",
+      "lastName": "Thảo",
+      "realmRoles": [
+        "customer_support"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev@12345",
+          "temporary": false
+        },
+        {
+          "type": "otp",
+          "userLabel": "dev",
+          "secretData": "{\"value\": \"TravelBookDevTotp001\"}",
+          "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000303",
+      "username": "admin1@travelbook.dev",
+      "email": "admin1@travelbook.dev",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Quản trị",
+      "lastName": "TravelBook",
+      "realmRoles": [
+        "admin"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev@12345",
+          "temporary": false
+        },
+        {
+          "type": "otp",
+          "userLabel": "dev",
+          "secretData": "{\"value\": \"TravelBookDevTotp001\"}",
+          "credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
+        }
+      ]
+    }
+  ],
+  "authenticationFlows": [
+    {
+      "alias": "browser with staff mfa",
+      "description": "Đăng nhập web: staff bắt buộc TOTP, người khác chỉ hỏi khi đã tự bật",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-cookie",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "identity-provider-redirector",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 20,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "flowAlias": "login forms",
+          "requirement": "ALTERNATIVE",
+          "priority": 30,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "login forms",
+      "description": "Mật khẩu rồi TOTP",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-username-password-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "flowAlias": "staff mfa",
+          "requirement": "CONDITIONAL",
+          "priority": 20,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "flowAlias": "optional mfa",
+          "requirement": "CONDITIONAL",
+          "priority": 30,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "staff mfa",
+      "description": "Chưa có TOTP thì phải thiết lập ngay khi đăng nhập",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "is staff"
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "optional mfa",
+      "description": "Client và supplier tự bật TOTP",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "authenticatorConfig": "is not staff"
+        },
+        {
+          "authenticator": "conditional-user-configured",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 30,
+          "userSetupAllowed": false
+        }
+      ]
+    }
+  ],
+  "authenticatorConfig": [
+    {
+      "alias": "is staff",
+      "config": {
+        "condUserRole": "staff",
+        "negate": "false"
+      }
+    },
+    {
+      "alias": "is not staff",
+      "config": {
+        "condUserRole": "staff",
+        "negate": "true"
+      }
+    }
+  ],
+  "browserFlow": "browser with staff mfa"
+}

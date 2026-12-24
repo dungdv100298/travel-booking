@@ -1,0 +1,7 @@
+spring:
+  application:
+    name: search-service
+  config:
+    import: classpath:application-common.yml
+server:
+  port: ${SERVER_PORT:8105}

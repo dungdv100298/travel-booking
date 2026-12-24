@@ -1,0 +1,577 @@
+openapi: 3.1.0
+info:
+  title: Travel Booking - Catalog API
+  version: 1.0.0
+  description: |
+    Property, loại phòng, duyệt listing. Đường dẫn là đường dẫn qua gateway.
+
+    Quy ước chung cho mọi API:
+    - Tiền là số nguyên, đơn vị đồng. Thời điểm là ISO-8601 UTC. Ngày lưu trú là `YYYY-MM-DD`.
+    - Lỗi trả `application/problem+json` theo schema `Problem`; frontend phân nhánh theo `code`, không theo `detail`.
+    - Danh sách trả `items` và `nextCursor` (null là hết); riêng tìm kiếm công khai phân trang theo `page`.
+    - 401 `UNAUTHENTICATED`, 403 `FORBIDDEN`, 429 `RATE_LIMITED` (kèm header `Retry-After` tính bằng giây)
+      và 503 `SERVICE_UNAVAILABLE` có thể trả về ở mọi endpoint.
+    - Dữ liệu không thuộc về người gọi trả 404, không trả 403.
+
+    Quyền: token Keycloak, `aud` = `travelbook-api`. Vai trò ở `realm_access.roles`
+    (`client`, `supplier`, `staff`, `admin`), quyền chi tiết ở `resource_access.travelbook-api.roles`.
+servers:
+  - url: http://localhost:8090
+security:
+  - bearerAuth: []
+tags:
+  - name: public
+  - name: supplier
+  - name: admin
+
+paths:
+  /api/v1/properties:
+    get:
+      tags: [public]
+      operationId: searchProperties
+      summary: Danh sách property đã duyệt
+      description: |
+        `city` và `q` khớp không phân biệt hoa thường, dấu và gạch nối: `Hà Nội`, `ha noi`, `ha-noi` cho cùng kết quả.
+        Chưa lọc theo phòng trống. Để hiện giá và phòng còn theo ngày, gọi `GET /api/v1/availability`
+        (booking.yaml) một lần với các ID trong trang.
+      security: []
+      parameters:
+        - {name: city, in: query, schema: {type: string, maxLength: 100}, example: ha-noi}
+        - {name: q, in: query, description: Tìm trong tên và địa chỉ, schema: {type: string, maxLength: 100}}
+        - {name: type, in: query, description: Lặp lại để chọn nhiều, schema: {type: array, items: {$ref: '#/components/schemas/PropertyType'}}}
+        - {name: starRating, in: query, description: Lặp lại để chọn nhiều, schema: {type: array, items: {type: integer, minimum: 1, maximum: 5}}}
+        - {name: amenities, in: query, description: Mã tiện nghi; property phải có đủ mọi mã, schema: {type: array, items: {type: string}}}
+        - {name: cancellationPolicy, in: query, schema: {type: array, items: {$ref: '#/components/schemas/CancellationPolicy'}}}
+        - {name: minPrice, in: query, description: So với `priceFrom`, schema: {type: integer, format: int64, minimum: 0}}
+        - {name: maxPrice, in: query, description: So với `priceFrom`, schema: {type: integer, format: int64, minimum: 0}}
+        - {name: sort, in: query, schema: {type: string, enum: [RECOMMENDED, PRICE_ASC, PRICE_DESC], default: RECOMMENDED}}
+        - {name: page, in: query, description: Bắt đầu từ 1, schema: {type: integer, minimum: 1, maximum: 500, default: 1}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 20}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PropertySearchPage'}
+              example:
+                items:
+                  - id: 1
+                    slug: the-grand-ha-noi
+                    name: The Grand Hà Nội
+                    type: HOTEL
+                    starRating: 5
+                    shortDescription: Khách sạn 5 sao boutique với view hồ Hoàn Kiếm
+                    address: {street: 36 Hàng Mã, ward: Hàng Mã, district: Hoàn Kiếm, city: Hà Nội}
+                    latitude: 21.0365
+                    longitude: 105.8482
+                    images: [{url: 'https://picsum.photos/seed/grand-1/1200/800', caption: Mặt tiền}]
+                    amenities: [{code: WIFI, name: Wifi miễn phí}, {code: POOL, name: Hồ bơi}]
+                    cancellationPolicy: FLEXIBLE
+                    confirmationMode: INSTANT
+                    priceFrom: 850000
+                page: 1
+                size: 20
+                totalItems: 1
+                totalPages: 1
+        '400': {$ref: '#/components/responses/ValidationError'}
+
+  /api/v1/properties/{idOrSlug}:
+    get:
+      tags: [public]
+      operationId: getProperty
+      summary: Chi tiết property đã duyệt, kèm loại phòng đang hoạt động
+      security: []
+      parameters:
+        - {name: idOrSlug, in: path, required: true, schema: {type: string}, example: the-grand-ha-noi}
+      responses:
+        '200':
+          description: OK
+          content: {application/json: {schema: {$ref: '#/components/schemas/PropertyDetail'}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+
+  /api/v1/locations:
+    get:
+      tags: [public]
+      operationId: suggestLocations
+      summary: Gợi ý thành phố có property đã duyệt (không dấu cũng khớp)
+      security: []
+      parameters:
+        - {name: q, in: query, description: Bỏ trống để lấy các thành phố nhiều property nhất, schema: {type: string, maxLength: 100}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 8}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Location'}}
+              example: [{city: Hà Nội, citySlug: ha-noi, propertyCount: 3}]
+        '400': {$ref: '#/components/responses/ValidationError'}
+
+  /api/v1/amenities:
+    get:
+      tags: [public]
+      operationId: listAmenities
+      summary: Danh mục tiện nghi
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Amenity'}}
+              example: [{code: WIFI, name: Wifi miễn phí}, {code: POOL, name: Hồ bơi}]
+
+  /api/v1/supplier/properties:
+    get:
+      tags: [supplier]
+      operationId: listMyProperties
+      summary: Property của supplier đang đăng nhập (quyền `property:write`)
+      parameters:
+        - {name: status, in: query, schema: {$ref: '#/components/schemas/PropertyStatus'}}
+        - {$ref: '#/components/parameters/Cursor'}
+        - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK, mới tạo đứng trước
+          content: {application/json: {schema: {$ref: '#/components/schemas/ManagedPropertyList'}}}
+        '400': {$ref: '#/components/responses/ValidationError'}
+    post:
+      tags: [supplier]
+      operationId: createProperty
+      summary: Tạo property ở trạng thái DRAFT (quyền `property:write`)
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/PropertyInput'}}}
+      responses:
+        '201':
+          description: Đã tạo
+          content: {application/json: {schema: {$ref: '#/components/schemas/ManagedProperty'}}}
+        '400': {$ref: '#/components/responses/ValidationError'}
+
+  /api/v1/supplier/properties/{propertyId}:
+    parameters:
+      - {$ref: '#/components/parameters/PropertyId'}
+    get:
+      tags: [supplier]
+      operationId: getMyProperty
+      summary: Chi tiết property của mình, kèm mọi loại phòng
+      responses:
+        '200':
+          description: OK
+          content: {application/json: {schema: {$ref: '#/components/schemas/ManagedProperty'}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      tags: [supplier]
+      operationId: updateProperty
+      summary: Sửa property (ghi đè toàn bộ)
+      description: |
+        Gửi `version` đã đọc. Nếu property đang APPROVED mà đổi tên, địa chỉ hoặc tọa độ thì trạng thái
+        chuyển về PENDING_REVIEW và tạm ẩn khỏi trang công khai đến khi được duyệt lại.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/PropertyInput'}
+                - {$ref: '#/components/schemas/VersionInput'}
+      responses:
+        '200':
+          description: Đã lưu
+          content: {application/json: {schema: {$ref: '#/components/schemas/ManagedProperty'}}}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/VersionConflict'}
+        '422':
+          description: '`PROPERTY_INCOMPLETE`: property đang chờ duyệt hoặc đã duyệt phải luôn đủ điều kiện gửi duyệt'
+          content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}
+
+  /api/v1/supplier/properties/{propertyId}/submit:
+    parameters:
+      - {$ref: '#/components/parameters/PropertyId'}
+    post:
+      tags: [supplier]
+      operationId: submitProperty
+      summary: Gửi duyệt (DRAFT hoặc REJECTED sang PENDING_REVIEW)
+      description: |
+        Điều kiện: ít nhất 5 ảnh, mô tả từ 100 ký tự, có tọa độ, có ít nhất một loại phòng đang hoạt động.
+        Thiếu điều kiện trả 422 `PROPERTY_INCOMPLETE`; `errors[].field` là một trong
+        `images`, `description`, `location`, `roomTypes`.
+      responses:
+        '200':
+          description: Đã gửi
+          content: {application/json: {schema: {$ref: '#/components/schemas/ManagedProperty'}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/InvalidStatus'}
+        '422':
+          description: '`PROPERTY_INCOMPLETE`'
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+              example:
+                title: Unprocessable Content
+                status: 422
+                code: PROPERTY_INCOMPLETE
+                detail: Property chưa đủ thông tin để gửi duyệt
+                errors: [{field: images, message: Cần ít nhất 5 ảnh}]
+
+  /api/v1/supplier/properties/{propertyId}/room-types:
+    parameters:
+      - {$ref: '#/components/parameters/PropertyId'}
+    post:
+      tags: [supplier]
+      operationId: createRoomType
+      summary: Thêm loại phòng
+      description: |
+        Loại phòng mới chưa mở bán đêm nào; mở bằng `PUT /api/v1/supplier/room-types/{roomTypeId}/inventory`
+        (booking.yaml). Endpoint đó đồng bộ qua event nên có thể trả 404 trong khoảng 1-2 giây đầu.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/RoomTypeInput'}}}
+      responses:
+        '201':
+          description: Đã tạo
+          content: {application/json: {schema: {$ref: '#/components/schemas/ManagedRoomType'}}}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '404': {$ref: '#/components/responses/NotFound'}
+
+  /api/v1/supplier/properties/{propertyId}/room-types/{roomTypeId}:
+    parameters:
+      - {$ref: '#/components/parameters/PropertyId'}
+      - {name: roomTypeId, in: path, required: true, schema: {type: integer, format: int64}}
+    put:
+      tags: [supplier]
+      operationId: updateRoomType
+      summary: Sửa loại phòng (ghi đè toàn bộ)
+      description: |
+        Không xóa loại phòng; đặt `active: false` để ngừng bán. Đổi `basePrice` hoặc `totalRooms`
+        không làm đổi các đêm đã mở bán; các đêm đó sửa ở lịch giá.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/RoomTypeInput'}
+                - {$ref: '#/components/schemas/VersionInput'}
+      responses:
+        '200':
+          description: Đã lưu
+          content: {application/json: {schema: {$ref: '#/components/schemas/ManagedRoomType'}}}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/VersionConflict'}
+
+  /api/v1/admin/properties:
+    get:
+      tags: [admin]
+      operationId: listPropertiesForReview
+      summary: Hàng đợi duyệt (quyền `property:review`)
+      parameters:
+        - {name: status, in: query, description: Mặc định PENDING_REVIEW, schema: {$ref: '#/components/schemas/PropertyStatus'}}
+        - {$ref: '#/components/parameters/Cursor'}
+        - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: OK, tạo trước đứng trước
+          content: {application/json: {schema: {$ref: '#/components/schemas/ManagedPropertyList'}}}
+        '400': {$ref: '#/components/responses/ValidationError'}
+
+  /api/v1/admin/properties/{propertyId}:
+    parameters:
+      - {$ref: '#/components/parameters/PropertyId'}
+    get:
+      tags: [admin]
+      operationId: getPropertyForReview
+      summary: Chi tiết để duyệt (quyền `property:review`)
+      responses:
+        '200':
+          description: OK
+          content: {application/json: {schema: {$ref: '#/components/schemas/ManagedProperty'}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+
+  /api/v1/admin/properties/{propertyId}/approve:
+    parameters:
+      - {$ref: '#/components/parameters/PropertyId'}
+    post:
+      tags: [admin]
+      operationId: approveProperty
+      summary: Duyệt property (quyền `property:review`)
+      description: Gửi `version` đang xem. Supplier vừa sửa thì trả 409 `VERSION_CONFLICT` để tải lại.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/VersionInput'}}}
+      responses:
+        '200':
+          description: Đã duyệt
+          content: {application/json: {schema: {$ref: '#/components/schemas/ManagedProperty'}}}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/InvalidStatus'}
+
+  /api/v1/admin/properties/{propertyId}/reject:
+    parameters:
+      - {$ref: '#/components/parameters/PropertyId'}
+    post:
+      tags: [admin]
+      operationId: rejectProperty
+      summary: Từ chối property (quyền `property:review`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/VersionInput'}
+                - type: object
+                  required: [reason]
+                  properties:
+                    reason: {type: string, minLength: 10, maxLength: 1000}
+      responses:
+        '200':
+          description: Đã từ chối
+          content: {application/json: {schema: {$ref: '#/components/schemas/ManagedProperty'}}}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/InvalidStatus'}
+
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+
+  parameters:
+    PropertyId: {name: propertyId, in: path, required: true, schema: {type: integer, format: int64}}
+    Cursor: {name: cursor, in: query, description: Giá trị `nextCursor` của trang trước, schema: {type: string}}
+    Limit: {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+
+  responses:
+    ValidationError:
+      description: '`VALIDATION_ERROR`'
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example:
+            title: Bad Request
+            status: 400
+            code: VALIDATION_ERROR
+            detail: Dữ liệu không hợp lệ
+            errors: [{field: name, message: Không được để trống}]
+    NotFound:
+      description: '`NOT_FOUND`'
+      content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}
+    VersionConflict:
+      description: '`VERSION_CONFLICT`: dữ liệu đã bị người khác sửa, tải lại rồi sửa tiếp'
+      content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}
+    InvalidStatus:
+      description: '`INVALID_STATUS` (trạng thái không cho phép, ví dụ người khác đã xử lý) hoặc `VERSION_CONFLICT`'
+      content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}
+
+  schemas:
+    PropertyType: {type: string, enum: [HOTEL, HOMESTAY, VILLA, RESORT, APARTMENT]}
+    PropertyStatus: {type: string, enum: [DRAFT, PENDING_REVIEW, APPROVED, REJECTED]}
+    CancellationPolicy:
+      type: string
+      description: Tương ứng Linh hoạt, Vừa phải, Nghiêm ngặt, Không hoàn tiền (mục 2.1 business rules)
+      enum: [FLEXIBLE, MODERATE, STRICT, NON_REFUNDABLE]
+    ConfirmationMode:
+      type: string
+      description: INSTANT là xác nhận tức thì, MANUAL là chờ supplier xác nhận
+      enum: [INSTANT, MANUAL]
+
+    Address:
+      type: object
+      required: [street, district, city]
+      properties:
+        street: {type: string, minLength: 1, maxLength: 200}
+        ward: {type: [string, 'null'], maxLength: 100}
+        district: {type: string, minLength: 1, maxLength: 100}
+        city: {type: string, minLength: 1, maxLength: 100}
+
+    Image:
+      type: object
+      required: [url]
+      properties:
+        url: {type: string, format: uri, maxLength: 1000, description: 'Chỉ nhận https. Đợt này gửi URL, chưa có upload.'}
+        caption: {type: [string, 'null'], maxLength: 200, description: 'Dùng làm alt'}
+
+    Location:
+      type: object
+      required: [city, citySlug, propertyCount]
+      properties:
+        city: {type: string}
+        citySlug: {type: string}
+        propertyCount: {type: integer}
+
+    Amenity:
+      type: object
+      required: [code, name]
+      properties:
+        code: {type: string}
+        name: {type: string}
+
+    PropertySummary:
+      type: object
+      required: [id, slug, name, type, starRating, shortDescription, address, latitude, longitude, images, amenities, cancellationPolicy, confirmationMode, priceFrom]
+      properties:
+        id: {type: integer, format: int64}
+        slug: {type: string}
+        name: {type: string}
+        type: {$ref: '#/components/schemas/PropertyType'}
+        starRating: {type: [integer, 'null'], minimum: 1, maximum: 5}
+        shortDescription: {type: string}
+        address: {$ref: '#/components/schemas/Address'}
+        latitude: {type: [number, 'null']}
+        longitude: {type: [number, 'null']}
+        images: {type: array, description: Ảnh đầu tiên là ảnh bìa, items: {$ref: '#/components/schemas/Image'}}
+        amenities: {type: array, items: {$ref: '#/components/schemas/Amenity'}}
+        cancellationPolicy: {$ref: '#/components/schemas/CancellationPolicy'}
+        confirmationMode: {$ref: '#/components/schemas/ConfirmationMode'}
+        priceFrom: {type: [integer, 'null'], format: int64, description: 'Giá gốc thấp nhất mỗi đêm của các loại phòng đang hoạt động, chưa gồm thuế và phí'}
+
+    PropertySearchPage:
+      type: object
+      required: [items, page, size, totalItems, totalPages]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/PropertySummary'}}
+        page: {type: integer}
+        size: {type: integer}
+        totalItems: {type: integer, format: int64}
+        totalPages: {type: integer}
+
+    RoomType:
+      type: object
+      required: [id, name, description, areaSqm, bedType, maxAdults, maxChildren, amenities, images, basePrice]
+      properties:
+        id: {type: integer, format: int64}
+        name: {type: string}
+        description: {type: string}
+        areaSqm: {type: [integer, 'null']}
+        bedType: {type: string}
+        maxAdults: {type: integer}
+        maxChildren: {type: integer}
+        amenities: {type: array, items: {$ref: '#/components/schemas/Amenity'}}
+        images: {type: array, items: {$ref: '#/components/schemas/Image'}}
+        basePrice: {type: integer, format: int64, description: 'Giá gốc mỗi đêm, chưa gồm thuế và phí'}
+
+    PropertyDetail:
+      allOf:
+        - {$ref: '#/components/schemas/PropertySummary'}
+        - type: object
+          required: [description, customAmenities, checkInTime, checkOutTime, houseRules, roomTypes, updatedAt]
+          properties:
+            description: {type: string, description: 'Văn bản thuần, xuống dòng bằng \n; không phải HTML'}
+            customAmenities: {type: array, items: {type: string}}
+            checkInTime: {type: string, example: '14:00'}
+            checkOutTime: {type: string, example: '12:00'}
+            houseRules: {type: array, items: {type: string}}
+            roomTypes: {type: array, items: {$ref: '#/components/schemas/RoomType'}}
+            updatedAt: {type: string, format: date-time}
+
+    VersionInput:
+      type: object
+      required: [version]
+      properties:
+        version: {type: integer, format: int64}
+
+    PropertyInput:
+      type: object
+      required: [name, type, shortDescription, description, address, cancellationPolicy, confirmationMode, checkInTime, checkOutTime]
+      properties:
+        name: {type: string, minLength: 3, maxLength: 200}
+        type: {$ref: '#/components/schemas/PropertyType'}
+        starRating: {type: [integer, 'null'], minimum: 1, maximum: 5}
+        shortDescription: {type: string, minLength: 1, maxLength: 150}
+        description: {type: string, maxLength: 10000, description: Bản nháp được để ngắn; gửi duyệt cần từ 100 ký tự}
+        address: {$ref: '#/components/schemas/Address'}
+        latitude: {type: [number, 'null'], minimum: -90, maximum: 90}
+        longitude: {type: [number, 'null'], minimum: -180, maximum: 180}
+        images: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/Image'}}
+        amenities: {type: array, description: Mã lấy từ `/api/v1/amenities`, items: {type: string}}
+        customAmenities: {type: array, maxItems: 30, items: {type: string, maxLength: 100}}
+        checkInTime: {type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d$'}
+        checkOutTime: {type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d$'}
+        cancellationPolicy: {$ref: '#/components/schemas/CancellationPolicy'}
+        confirmationMode: {$ref: '#/components/schemas/ConfirmationMode'}
+        houseRules: {type: array, maxItems: 30, items: {type: string, maxLength: 200}}
+
+    RoomTypeInput:
+      type: object
+      required: [name, bedType, maxAdults, maxChildren, totalRooms, basePrice]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 200}
+        description: {type: string, maxLength: 5000}
+        areaSqm: {type: [integer, 'null'], minimum: 1, maximum: 10000}
+        bedType: {type: string, minLength: 1, maxLength: 100, example: 1 giường King}
+        maxAdults: {type: integer, minimum: 1, maximum: 50}
+        maxChildren: {type: integer, minimum: 0, maximum: 50}
+        amenities: {type: array, items: {type: string}}
+        images: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/Image'}}
+        totalRooms: {type: integer, minimum: 1, maximum: 10000}
+        basePrice: {type: integer, format: int64, minimum: 1000, maximum: 1000000000}
+        active: {type: boolean, description: Mặc định true}
+
+    ManagedRoomType:
+      allOf:
+        - {$ref: '#/components/schemas/RoomType'}
+        - type: object
+          required: [totalRooms, active, version]
+          properties:
+            totalRooms: {type: integer}
+            active: {type: boolean}
+            version: {type: integer, format: int64}
+
+    ManagedPropertySummary:
+      allOf:
+        - {$ref: '#/components/schemas/PropertySummary'}
+        - type: object
+          required: [supplierId, supplierName, status, roomTypeCount, rejectionReason, submittedAt, createdAt, updatedAt, version]
+          properties:
+            supplierId: {type: string, format: uuid}
+            supplierName: {type: string}
+            status: {$ref: '#/components/schemas/PropertyStatus'}
+            roomTypeCount: {type: integer}
+            rejectionReason: {type: [string, 'null']}
+            submittedAt: {type: [string, 'null'], format: date-time}
+            createdAt: {type: string, format: date-time}
+            updatedAt: {type: string, format: date-time}
+            version: {type: integer, format: int64}
+
+    ManagedPropertyList:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/ManagedPropertySummary'}}
+        nextCursor: {type: [string, 'null']}
+
+    ManagedProperty:
+      allOf:
+        - {$ref: '#/components/schemas/ManagedPropertySummary'}
+        - type: object
+          required: [description, customAmenities, checkInTime, checkOutTime, houseRules, roomTypes]
+          properties:
+            description: {type: string}
+            customAmenities: {type: array, items: {type: string}}
+            checkInTime: {type: string}
+            checkOutTime: {type: string}
+            houseRules: {type: array, items: {type: string}}
+            roomTypes: {type: array, items: {$ref: '#/components/schemas/ManagedRoomType'}}
+
+    Problem:
+      type: object
+      required: [title, status, code, detail]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        code: {type: string}
+        detail: {type: string, description: 'Câu tiếng Việt, hiển thị được cho người dùng'}
+        instance: {type: string}
+        traceId: {type: string}
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: {type: string, example: address.city}
+              message: {type: string}

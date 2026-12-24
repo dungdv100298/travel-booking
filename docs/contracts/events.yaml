@@ -1,0 +1,140 @@
+# Event giữa các service, định dạng AsyncAPI 3.0.
+# Quy tắc: chỉ thêm field tùy chọn; consumer bỏ qua field và loại event không biết;
+# event có thể đến nhiều lần nên consumer phải khử trùng theo eventId.
+asyncapi: 3.0.0
+info:
+  title: Travel Booking - Events
+  version: 1.0.0
+
+channels:
+  catalogEvents:
+    address: catalog.events
+    description: 'Key: propertyId. Gồm cả event của loại phòng để giữ thứ tự trong một property. 12 partition.'
+    messages:
+      PropertyUpdated: {$ref: '#/components/messages/PropertyUpdated'}
+      RoomTypeUpdated: {$ref: '#/components/messages/RoomTypeUpdated'}
+  bookingEvents:
+    address: booking.events
+    description: 'Key: bookingId.'
+    messages:
+      BookingCreated: {$ref: '#/components/messages/BookingCreated'}
+      BookingCancelled: {$ref: '#/components/messages/BookingCancelled'}
+  inventoryEvents:
+    address: booking.inventory-events
+    description: 'Key: roomTypeId. Chỉ báo khoảng ngày đã đổi; số liệu mới đọc qua API.'
+    messages:
+      InventoryChanged: {$ref: '#/components/messages/InventoryChanged'}
+
+operations:
+  catalogPublishes: {action: send, channel: {$ref: '#/channels/catalogEvents'}}
+  bookingPublishes: {action: send, channel: {$ref: '#/channels/bookingEvents'}}
+  inventoryPublishes: {action: send, channel: {$ref: '#/channels/inventoryEvents'}}
+
+components:
+  messages:
+    PropertyUpdated:
+      summary: Property được tạo, sửa, gửi duyệt, duyệt hoặc từ chối. Consumer kiểm tra status trước khi hiển thị.
+      payload:
+        allOf:
+          - {$ref: '#/components/schemas/Envelope'}
+          - properties:
+              payload:
+                type: object
+                required: [propertyId, version, supplierId, status, slug, name, type, address, city, checkInTime, checkOutTime, cancellationPolicy, confirmationMode]
+                properties:
+                  propertyId: {type: integer, format: int64}
+                  version: {type: integer, format: int64, description: Bỏ qua event có version không lớn hơn bản đang giữ}
+                  supplierId: {type: string, format: uuid}
+                  status: {type: string, enum: [DRAFT, PENDING_REVIEW, APPROVED, REJECTED]}
+                  slug: {type: string}
+                  name: {type: string}
+                  type: {type: string, enum: [HOTEL, HOMESTAY, VILLA, RESORT, APARTMENT]}
+                  starRating: {type: [integer, 'null']}
+                  address: {type: string, description: Địa chỉ một dòng}
+                  city: {type: string}
+                  imageUrl: {type: [string, 'null'], description: Ảnh bìa}
+                  checkInTime: {type: string, examples: ['14:00']}
+                  checkOutTime: {type: string, examples: ['12:00']}
+                  cancellationPolicy: {type: string, enum: [FLEXIBLE, MODERATE, STRICT, NON_REFUNDABLE]}
+                  confirmationMode: {type: string, enum: [INSTANT, MANUAL]}
+    RoomTypeUpdated:
+      payload:
+        allOf:
+          - {$ref: '#/components/schemas/Envelope'}
+          - properties:
+              payload:
+                type: object
+                required: [roomTypeId, version, propertyId, name, maxAdults, maxChildren, totalRooms, basePrice, active]
+                properties:
+                  roomTypeId: {type: integer, format: int64}
+                  version: {type: integer, format: int64}
+                  propertyId: {type: integer, format: int64}
+                  name: {type: string}
+                  maxAdults: {type: integer}
+                  maxChildren: {type: integer}
+                  totalRooms: {type: integer}
+                  basePrice: {type: integer, format: int64}
+                  active: {type: boolean}
+    BookingCreated:
+      summary: Đã giữ chỗ, booking PENDING. Không chứa thông tin cá nhân của khách.
+      payload:
+        allOf:
+          - {$ref: '#/components/schemas/Envelope'}
+          - properties:
+              payload:
+                type: object
+                required: [bookingId, code, clientId, supplierId, propertyId, roomTypeId, checkIn, checkOut, rooms, totalAmount, expiresAt]
+                properties:
+                  bookingId: {type: integer, format: int64}
+                  code: {type: string}
+                  clientId: {type: string, format: uuid}
+                  supplierId: {type: string, format: uuid}
+                  propertyId: {type: integer, format: int64}
+                  roomTypeId: {type: integer, format: int64}
+                  checkIn: {type: string, format: date}
+                  checkOut: {type: string, format: date}
+                  rooms: {type: integer}
+                  totalAmount: {type: integer, format: int64}
+                  expiresAt: {type: string, format: date-time}
+    BookingCancelled:
+      payload:
+        allOf:
+          - {$ref: '#/components/schemas/Envelope'}
+          - properties:
+              payload:
+                type: object
+                required: [bookingId, code, clientId, supplierId, roomTypeId, checkIn, checkOut, rooms, cancelledBy, reason]
+                properties:
+                  bookingId: {type: integer, format: int64}
+                  code: {type: string}
+                  clientId: {type: string, format: uuid}
+                  supplierId: {type: string, format: uuid}
+                  roomTypeId: {type: integer, format: int64}
+                  checkIn: {type: string, format: date}
+                  checkOut: {type: string, format: date}
+                  rooms: {type: integer}
+                  cancelledBy: {type: string, enum: [CLIENT, SYSTEM]}
+                  reason: {type: string}
+    InventoryChanged:
+      payload:
+        allOf:
+          - {$ref: '#/components/schemas/Envelope'}
+          - properties:
+              payload:
+                type: object
+                required: [roomTypeId, propertyId, from, to]
+                properties:
+                  roomTypeId: {type: integer, format: int64}
+                  propertyId: {type: integer, format: int64}
+                  from: {type: string, format: date}
+                  to: {type: string, format: date, description: Tính cả ngày này}
+  schemas:
+    Envelope:
+      type: object
+      required: [eventId, eventType, eventVersion, occurredAt, payload]
+      properties:
+        eventId: {type: string, format: uuid}
+        eventType: {type: string}
+        eventVersion: {type: integer, const: 1}
+        occurredAt: {type: string, format: date-time}
+        payload: {type: object}

@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: user-service
+  config:
+    import: classpath:application-common.yml
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/users
+    username: ${USERS_DB_USER:users}
+    password: ${USERS_DB_PASSWORD:users-dev}
+server:
+  port: ${SERVER_PORT:8101}

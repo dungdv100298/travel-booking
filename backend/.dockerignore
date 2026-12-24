@@ -1,0 +1,11 @@
+**/target
+**/.run
+**/.idea
+**/*.iml
+**/src/test
+.git
+.gitignore
+.dockerignore
+Dockerfile
+dev.sh
+README.md

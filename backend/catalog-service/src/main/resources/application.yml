@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: catalog-service
+  config:
+    import: classpath:application-common.yml
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/catalog
+    username: ${CATALOG_DB_USER:catalog}
+    password: ${CATALOG_DB_PASSWORD:catalog-dev}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_batch_fetch_size: 50
+        jdbc:
+          time_zone: UTC
+server:
+  port: ${SERVER_PORT:8102}
+travelbook:
+  security:
+    public-get-paths: /api/v1/properties/**,/api/v1/properties,/api/v1/locations,/api/v1/amenities
+  web:
+    # Route handler xóa cache của Next.js; để trống thì tắt.
+    revalidate-url: ${WEB_REVALIDATE_URL:}
+    revalidate-secret: ${REVALIDATE_SECRET:}
