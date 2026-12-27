@@ -32,8 +32,10 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
-import vn.travelbook.booking.CatalogRefs.PropertyRef;
-import vn.travelbook.booking.CatalogRefs.RoomTypeRef;
+import vn.travelbook.booking.model.StayPeriod;
+import vn.travelbook.booking.repository.CatalogRefs;
+import vn.travelbook.booking.repository.CatalogRefs.PropertyRef;
+import vn.travelbook.booking.repository.CatalogRefs.RoomTypeRef;
 
 /** PostgreSQL 18 và Kafka thật, dùng chung cho mọi test; mỗi test tự tạo property và loại phòng riêng. */
 @SpringBootTest(properties = "travelbook.booking.expiry-interval=1h")

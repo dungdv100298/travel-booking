@@ -41,6 +41,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import vn.travelbook.catalog.util.Slugs;
 
 /** PostgreSQL và Kafka thật. Mỗi test dùng supplier và thành phố riêng nên không ảnh hưởng nhau. */
 @SpringBootTest

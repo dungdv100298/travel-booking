@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import vn.travelbook.booking.job.HoldExpiryJob;
 
 class BookingConcurrencyTest extends IntegrationTest {
 

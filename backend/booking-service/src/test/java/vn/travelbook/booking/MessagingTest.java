@@ -16,7 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
-import vn.travelbook.booking.CatalogRefs.PropertyRef;
+import vn.travelbook.booking.repository.CatalogRefs.PropertyRef;
 import vn.travelbook.common.messaging.EventEnvelope;
 import vn.travelbook.common.messaging.Outbox;
 import vn.travelbook.common.messaging.Topics;

@@ -53,6 +53,13 @@ Test tranh chấp phòng nằm ở `BookingConcurrencyTest`: 100 luồng đặt 
 
 ## Quy ước
 
+- Mỗi service chia package theo lớp, chỉ tạo package khi có class. Lớp `*Application` nằm ở package gốc để Spring quét được tất cả:
+  - `controller`: REST API. `service`: nghiệp vụ, transaction, phân quyền. `repository`: truy cập database.
+  - `model`: entity, enum, kiểu nghiệp vụ. `dto`: dữ liệu request và response. `mapper`: chuyển từ model sang dto.
+  - `event`: phát và nhận event Kafka. `job`: tác vụ định kỳ. `util`: hàm dùng chung trong service.
+  - Riêng `api-gateway` có `config`, `filter`, `error`.
+- Class và method để package-private; chỉ mở `public` khi package khác cần dùng.
+- Unit test nằm cùng package với class được test, integration test nằm ở package gốc.
 - `common` chứa phần dùng chung: lỗi, bảo mật, outbox, dead letter topic. Service nào phát hoặc nhận event thì import `MessagingSupport`.
 - Migration của service bắt đầu từ `V2`; `V1` là bảng outbox trong `common`.
 - Giới hạn tần suất nằm trong `api-gateway/src/main/resources/application.yml`. Profile `dev` nhân 100; đổi bằng `RATE_LIMIT_MULTIPLIER`.
