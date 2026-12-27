@@ -80,7 +80,7 @@ export function PropertyForm({ property, justSaved = false, onSaved }: PropertyF
 
   return (
     <FormProvider {...form}>
-      <form noValidate onSubmit={handleSubmit((values) => save.mutate(values))} className="flex flex-col gap-10">
+      <form noValidate onSubmit={handleSubmit((values) => save.mutate(values))} className="flex flex-col gap-5">
         <Section title="Thông tin cơ bản">
           <div className="grid gap-4 sm:grid-cols-2">
             <SelectField label="Loại hình" required error={errors.type?.message} {...register("type")}>
@@ -176,7 +176,7 @@ export function PropertyForm({ property, justSaved = false, onSaved }: PropertyF
           />
         </Section>
 
-        <div className="flex flex-col gap-3 border-t border-line pt-4">
+        <div className="flex flex-col gap-3">
           {property?.status === "APPROVED" ? (
             <Alert tone="warning">
               Đổi tên, địa chỉ hoặc tọa độ thì chỗ nghỉ phải được duyệt lại và tạm ẩn khỏi trang tìm kiếm.
@@ -210,8 +210,8 @@ export function PropertyForm({ property, justSaved = false, onSaved }: PropertyF
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="text-xl font-bold">{title}</h2>
+    <section className="card flex flex-col gap-4 p-5 sm:p-6">
+      <h2 className="display text-xl">{title}</h2>
       {children}
     </section>
   );

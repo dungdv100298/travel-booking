@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site/site-header";
 import { loginHref } from "@/components/session/login-link";
-import { LinkButton } from "@/components/ui/button";
+import { LinkButton, buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback";
 
 export const metadata: Metadata = { title: "Chưa đăng nhập được", robots: { index: false } };
@@ -25,7 +25,7 @@ export default async function LoginErrorPage({ searchParams }: PageProps<"/login
             <>
               <a
                 href={loginHref("/")}
-                className="inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700"
+                className={buttonClass()}
               >
                 Đăng nhập lại
               </a>

@@ -1,15 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Be_Vietnam_Pro } from "next/font/google";
+import { Lexend } from "next/font/google";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { Providers } from "@/components/session/providers";
 import { getSessionOrGuest } from "@/server/session";
 import "./globals.css";
 
-const beVietnam = Be_Vietnam_Pro({
+const lexend = Lexend({
   subsets: ["vietnamese", "latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-be-vietnam",
+  variable: "--font-lexend",
   display: "swap",
 });
 
@@ -18,7 +17,7 @@ export const metadata: Metadata = {
   description: "Tìm và giữ chỗ khách sạn, homestay, villa, resort, căn hộ trên khắp Việt Nam.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#1a56db" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0b57bd" };
 
 /**
  * CSP dùng nonce nên HTML phải render theo từng request; shell tĩnh không gắn được nonce.
@@ -31,7 +30,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const session = await getSessionOrGuest();
 
   return (
-    <html lang="vi" className={beVietnam.variable}>
+    <html lang="vi" className={lexend.variable}>
       <body className="flex min-h-dvh flex-col">
         <a
           href="#noi-dung"

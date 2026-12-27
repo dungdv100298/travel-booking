@@ -10,7 +10,7 @@ export function LoginRedirect({ href }: { href: string }) {
 
   return (
     <main id="noi-dung" className="mx-auto w-full max-w-3xl px-4 py-16 text-center">
-      <h1 className="text-xl font-bold">Đang chuyển tới trang đăng nhập…</h1>
+      <h1 className="page-title">Đang chuyển tới trang đăng nhập…</h1>
       <a href={href} className="mt-4 inline-flex min-h-11 items-center font-semibold text-brand-700 underline">
         Mở trang đăng nhập
       </a>

@@ -22,8 +22,8 @@ export function ImageListField() {
       </p>
       <ol className="flex flex-col gap-4">
         {fields.map((field, index) => (
-          <li key={field.id} className="grid gap-3 rounded-lg border border-line p-3 sm:grid-cols-[120px_1fr_auto]">
-            <PropertyImage image={images[index]?.url} alt={`Ảnh ${index + 1}`} sizes="120px" className="h-24 rounded-md" />
+          <li key={field.id} className="grid gap-3 rounded-2xl bg-surface p-3 sm:grid-cols-[120px_1fr_auto]">
+            <PropertyImage image={images[index]?.url} alt={`Ảnh ${index + 1}`} sizes="120px" className="h-24 rounded-xl" />
             <div className="flex min-w-0 flex-col gap-3">
               <TextField
                 label={index === 0 ? "Đường dẫn ảnh bìa" : `Đường dẫn ảnh ${index + 1}`}

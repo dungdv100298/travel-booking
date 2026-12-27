@@ -13,7 +13,7 @@ export default async function SupplierLayout({ children }: LayoutProps<"/supplie
     <>
       <SiteHeader />
       {can(session.user.permissions, "property:write") ? (
-        <main id="noi-dung" className="mx-auto w-full max-w-5xl px-4 py-6">
+        <main id="noi-dung" className="mx-auto w-full max-w-6xl px-4 py-8">
           {children}
         </main>
       ) : (

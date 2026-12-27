@@ -83,8 +83,8 @@ export function InventoryForm({ roomTypeId, inventory, range, onRangeChange, tod
   }
 
   return (
-    <form noValidate onSubmit={submit} aria-labelledby="cap-nhat-lich" className="flex flex-col gap-4 rounded-xl border border-line p-4">
-      <h2 id="cap-nhat-lich" className="text-lg font-bold">
+    <form noValidate onSubmit={submit} aria-labelledby="cap-nhat-lich" className="card flex flex-col gap-4 p-5 sm:p-6">
+      <h2 id="cap-nhat-lich" className="display text-xl">
         Cập nhật lịch
       </h2>
       <DateRangeField
@@ -103,7 +103,7 @@ export function InventoryForm({ roomTypeId, inventory, range, onRangeChange, tod
           {allDays.map((day) => (
             <label
               key={day}
-              className="flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-control text-sm font-semibold has-checked:border-brand-600 has-checked:bg-brand-600 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-600"
+              className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-surface text-sm font-medium ring-1 ring-line ring-inset hover:bg-brand-50 has-checked:ring-brand-600 has-checked:bg-brand-600 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-600"
             >
               <input
                 type="checkbox"

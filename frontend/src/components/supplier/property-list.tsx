@@ -1,7 +1,7 @@
 "use client";
 
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { PropertyImage } from "@/components/property/property-image";
+import { MediaRow, cardListClass } from "@/components/property/media-row";
 import { useApi } from "@/components/session/providers";
 import { Button, LinkButton } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
@@ -42,7 +42,7 @@ export function PropertyList() {
   }
   return (
     <div className="flex flex-col gap-4">
-      <ul className="flex flex-col gap-4">
+      <ul className={cardListClass}>
         {properties.map((property) => (
           <li key={property.id}>
             <PropertyRow property={property} />
@@ -68,18 +68,11 @@ function PropertyRow({ property }: { property: ManagedPropertySummary }) {
   const status = propertyStatusLabels[property.status];
   const base = `/supplier/properties/${property.id}`;
   return (
-    <article className="grid overflow-hidden rounded-xl border border-line sm:grid-cols-[180px_1fr]">
-      <PropertyImage
-        image={property.images[0]}
-        alt={property.name}
-        sizes="(min-width: 640px) 180px, 100vw"
-        className="h-36 sm:h-full"
-      />
-      <div className="flex min-w-0 flex-col gap-1 p-4">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <h2 className="text-lg font-semibold">{property.name}</h2>
-          <Badge tone={status.tone}>{status.label}</Badge>
-        </div>
+    <MediaRow
+      image={property.images[0]}
+      title={property.name}
+      badge={<Badge tone={status.tone}>{status.label}</Badge>}
+    >
         <p className="text-muted">
           {propertyTypeLabels[property.type]}, {formatAddress(property.address)}
         </p>
@@ -87,7 +80,7 @@ function PropertyRow({ property }: { property: ManagedPropertySummary }) {
         {property.status === "REJECTED" && property.rejectionReason ? (
           <p className="text-red-800">Lý do từ chối: {property.rejectionReason}</p>
         ) : null}
-        <div className="mt-2 flex flex-wrap gap-2">
+        <div className="mt-auto flex pt-3 flex-wrap gap-2">
           <LinkButton href={base} variant="secondary" aria-label={`Chỉnh sửa ${property.name}`}>
             Chỉnh sửa
           </LinkButton>
@@ -98,7 +91,6 @@ function PropertyRow({ property }: { property: ManagedPropertySummary }) {
             Lịch giá
           </LinkButton>
         </div>
-      </div>
-    </article>
+    </MediaRow>
   );
 }

@@ -33,10 +33,11 @@ export function PricingCalendar({ property, initialRoomTypeId, today }: Props) {
     );
   }
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <div className="max-w-sm">
         <SelectField
           label="Loại phòng"
+          className="bg-white!"
           value={room.id}
           onChange={(event) =>
             router.replace(`/supplier/properties/${property.id}/calendar?roomType=${event.target.value}`, { scroll: false })
@@ -94,9 +95,9 @@ function RoomCalendar({ roomTypeId, today }: { roomTypeId: number; today: string
   const inventory = query.data;
   const [year, monthNumber] = month.split("-");
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_360px] lg:items-start">
-      <section aria-labelledby="lich-thang" aria-busy={query.isPlaceholderData}>
-        <div className="mb-3 flex items-center justify-between gap-2">
+    <div className="grid gap-5 lg:grid-cols-[1fr_21rem] lg:items-start">
+      <section aria-labelledby="lich-thang" aria-busy={query.isPlaceholderData} className="card p-1.5 sm:p-6">
+        <div className="mb-3 flex items-center justify-between gap-2 p-1.5 sm:p-0">
           <Button
             variant="secondary"
             aria-label="Tháng trước"
@@ -105,7 +106,7 @@ function RoomCalendar({ roomTypeId, today }: { roomTypeId: number; today: string
           >
             <ChevronLeft aria-hidden className="size-5" />
           </Button>
-          <h2 id="lich-thang" aria-live="polite" className="text-lg font-bold">
+          <h2 id="lich-thang" aria-live="polite" className="display text-xl">
             Tháng {monthNumber}/{year}
           </h2>
           <Button variant="secondary" aria-label="Tháng sau" onClick={() => setMonth(addMonths(month, 1))}>
@@ -119,7 +120,7 @@ function RoomCalendar({ roomTypeId, today }: { roomTypeId: number; today: string
             </span>
           ))}
         </div>
-        <ul className={clsx("grid grid-cols-7 gap-1", query.isPlaceholderData && "opacity-50")}>
+        <ul className={clsx("grid grid-cols-7 gap-1 sm:gap-1.5", query.isPlaceholderData && "opacity-50")}>
           {inventory.days.map((day, index) => (
             <li key={day.date} style={index === 0 ? { gridColumnStart: mondayIndex(day.date) + 1 } : undefined}>
               <DayCell
@@ -177,12 +178,13 @@ function DayCell({ day, basePrice, past, selected, onPick }: DayCellProps) {
       title={describe(day)}
       onClick={onPick}
       className={clsx(
-        "flex h-16 w-full flex-col items-center justify-center rounded-md border text-sm tabular-nums disabled:cursor-not-allowed disabled:opacity-40",
+        "flex h-17 w-full flex-col items-center justify-center rounded-xl border text-sm tabular-nums not-disabled:hover:border-brand-600 disabled:cursor-not-allowed disabled:opacity-45",
         selected ? "border-brand-600 ring-2 ring-brand-600" : "border-line",
-        !day.open && "border-dashed bg-white text-muted",
-        day.open && day.blocked && "bg-slate-300 text-slate-900",
+        !day.open && "border-dashed text-muted",
+        past && "border-transparent bg-surface",
+        day.open && day.blocked && "bg-control/45 text-ink",
         full && "bg-red-100",
-        custom && !day.blocked && !full && "bg-amber-100",
+        custom && !day.blocked && !full && "bg-sun-100",
       )}
     >
       <span className="sr-only">{describe(day)}</span>
@@ -204,13 +206,13 @@ function DayCell({ day, basePrice, past, selected, onPick }: DayCellProps) {
 function Legend() {
   const items = [
     ["border-line bg-white", "Giá gốc"],
-    ["border-line bg-amber-100", "Giá tùy chỉnh"],
+    ["border-line bg-sun-100", "Giá tùy chỉnh"],
     ["border-line bg-red-100", "Hết phòng"],
-    ["border-line bg-slate-300", "Đã chặn"],
+    ["border-line bg-control/45", "Đã chặn"],
     ["border-dashed border-control bg-white", "Chưa mở bán"],
   ] as const;
   return (
-    <ul aria-label="Chú thích" className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+    <ul aria-label="Chú thích" className="mt-3 flex flex-wrap gap-x-4 gap-y-2 p-1.5 text-sm sm:p-0">
       {items.map(([color, label]) => (
         <li key={label} className="flex items-center gap-2">
           <span aria-hidden className={clsx("size-4 rounded border", color)} />

@@ -5,7 +5,6 @@ import { Button, LinkButton } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Alert } from "@/components/ui/feedback";
 import type { Booking } from "@/lib/api/types";
-import { formatDateTime } from "@/lib/dates";
 import { bookingStatusLabels } from "@/lib/labels";
 import { stayParams } from "@/lib/stay";
 import { CancelBookingDialog } from "./cancel-booking-dialog";
@@ -27,7 +26,9 @@ export function HoldPanel({ initial }: { initial: Booking }) {
     return (
       <Alert title={bookingStatusLabels[booking.status].label}>
         <p>
-          {booking.status === "CANCELLED" ? "Bạn đã hủy giữ chỗ này. Phòng đã được nhả." : `Mã đặt phòng: ${booking.code}`}
+          {booking.status === "CANCELLED"
+            ? "Bạn đã hủy giữ chỗ này. Phòng đã được nhả."
+            : `Mã đặt phòng: ${booking.code}`}
         </p>
         <div className="mt-3 flex flex-wrap gap-3">
           <LinkButton href={`/account/bookings/${booking.id}`} variant="secondary">
@@ -40,33 +41,31 @@ export function HoldPanel({ initial }: { initial: Booking }) {
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <HoldTimer remaining={remaining} />
-      <div>
-        <p className="text-muted">Mã đặt phòng</p>
-        <p className="text-xl font-bold tabular-nums">{booking.code}</p>
-      </div>
+    <div className="flex flex-col gap-4">
+      <HoldTimer remaining={remaining} until={booking.expiresAt} />
+      <div className="card flex flex-col gap-5 p-5 sm:p-7">
+        <div>
+          <p className="text-sm text-muted">Mã đặt phòng</p>
+          <p className="text-xl font-semibold tabular-nums">{booking.code}</p>
+        </div>
 
-      <section aria-labelledby="thanh-toan" className="flex flex-col gap-3">
-        <h2 id="thanh-toan" className="text-xl font-bold">
-          Thanh toán
-        </h2>
-        <Alert tone="warning" title="Chưa hỗ trợ thanh toán trực tuyến">
-          <p>
-            Hệ thống chưa kết nối cổng thanh toán nên bạn chưa thể hoàn tất đặt phòng.
-            {booking.expiresAt ? ` Phòng được giữ tới ${formatDateTime(booking.expiresAt)}, sau đó tự động nhả.` : ""} Bạn
-            chưa bị trừ tiền.
-          </p>
-        </Alert>
-      </section>
+        <section aria-labelledby="thanh-toan" className="flex flex-col gap-3">
+          <h2 id="thanh-toan" className="display text-2xl">
+            Thanh toán
+          </h2>
+          <Alert tone="warning" title="Chưa hỗ trợ thanh toán trực tuyến">
+            <p>Hệ thống chưa kết nối cổng thanh toán nên bạn chưa thể hoàn tất đặt phòng. Bạn chưa bị trừ tiền.</p>
+          </Alert>
+        </section>
 
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <LinkButton href={`/account/bookings/${booking.id}`} variant="secondary">
-          Xem chi tiết đặt phòng
-        </LinkButton>
-        <Button variant="ghost" onClick={() => setCancelling(true)} disabled={holdState !== "holding"}>
-          Hủy giữ chỗ
-        </Button>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <LinkButton href={`/account/bookings/${booking.id}`} variant="secondary">
+            Xem chi tiết đặt phòng
+          </LinkButton>
+          <Button variant="ghost" onClick={() => setCancelling(true)} disabled={holdState !== "holding"}>
+            Hủy giữ chỗ
+          </Button>
+        </div>
       </div>
 
       {cancelling && holdState === "holding" ? (

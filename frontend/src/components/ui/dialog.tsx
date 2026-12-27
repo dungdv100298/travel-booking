@@ -26,14 +26,14 @@ export function Dialog({ title, onClose, children, dismissible = true }: DialogP
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg overflow-y-auto rounded-xl bg-white p-4 text-ink shadow-xl sm:p-6"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg overflow-y-auto rounded-card bg-white p-5 text-ink shadow-xl sm:p-6"
       onCancel={(event) => {
         event.preventDefault();
         if (dismissible) onClose();
       }}
     >
       <div className="mb-4 flex items-start justify-between gap-4">
-        <h2 id={titleId} className="text-xl font-semibold">
+        <h2 id={titleId} className="display text-2xl">
           {title}
         </h2>
         {dismissible ? (
@@ -41,7 +41,7 @@ export function Dialog({ title, onClose, children, dismissible = true }: DialogP
             type="button"
             onClick={onClose}
             aria-label="Đóng"
-            className="-mt-2 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-surface"
+            className="-mt-2 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-surface"
           >
             <X aria-hidden className="size-5" />
           </button>

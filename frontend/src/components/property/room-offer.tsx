@@ -42,15 +42,15 @@ export async function RoomOffer({
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
+        <p className={offer.availableRooms <= 3 ? "text-sm font-semibold text-red-700" : "text-sm font-medium text-green-800"}>
+          {offer.availableRooms <= 3 ? `Chỉ còn ${offer.availableRooms} phòng` : `Còn ${offer.availableRooms} phòng`}
+        </p>
         <p>
-          <strong className="text-xl text-brand-700">{formatMoney(offer.price.averageNightlyPrice)}</strong>
-          <span className="text-sm text-muted">/đêm</span>
+          <strong className="text-2xl font-semibold text-brand-600 tabular-nums">{formatMoney(offer.price.averageNightlyPrice)}</strong>
+          <span className="text-sm whitespace-nowrap text-muted"> /đêm</span>
         </p>
         <p className="text-sm text-muted">
           Tổng {formatMoney(offer.price.totalAmount)} cho {offer.price.nightlyPrices.length} đêm, gồm thuế và phí
-        </p>
-        <p className={offer.availableRooms <= 3 ? "text-sm font-semibold text-red-700" : "text-sm text-green-800"}>
-          {offer.availableRooms <= 3 ? `Chỉ còn ${offer.availableRooms} phòng` : `Còn ${offer.availableRooms} phòng`}
         </p>
       </div>
       <LinkButton href={`/checkout?${params}`} prefetch={false}>

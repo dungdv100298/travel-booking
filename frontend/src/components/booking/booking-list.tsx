@@ -1,13 +1,12 @@
 "use client";
 
 import { useInfiniteQuery } from "@tanstack/react-query";
-import clsx from "clsx";
-import Link from "next/link";
 import { useApi } from "@/components/session/providers";
-import { PropertyImage } from "@/components/property/property-image";
+import { MediaRow, cardListClass } from "@/components/property/media-row";
 import { Button, LinkButton } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Badge, EmptyState, Loading, Skeleton } from "@/components/ui/feedback";
+import { Tabs } from "@/components/ui/tabs";
 import { unwrap } from "@/lib/api/error";
 import type { BookingGroup, BookingSummary } from "@/lib/api/types";
 import { formatDate, formatDateTime } from "@/lib/dates";
@@ -17,21 +16,14 @@ import { bookingTabs } from "./booking-tabs";
 
 export function BookingTabs({ current }: { current: BookingGroup }) {
   return (
-    <nav aria-label="Lọc đặt phòng" className="flex overflow-x-auto border-b border-line">
-      {bookingTabs.map((tab) => (
-        <Link
-          key={tab.group}
-          href={`/account/bookings?tab=${tab.slug}`}
-          aria-current={tab.group === current ? "page" : undefined}
-          className={clsx(
-            "flex min-h-11 shrink-0 items-center border-b-2 px-4 font-semibold",
-            tab.group === current ? "border-brand-600 text-brand-700" : "border-transparent text-muted hover:text-ink",
-          )}
-        >
-          {tab.label}
-        </Link>
-      ))}
-    </nav>
+    <Tabs
+      label="Lọc đặt phòng"
+      tabs={bookingTabs.map((tab) => ({
+        href: `/account/bookings?tab=${tab.slug}`,
+        label: tab.label,
+        current: tab.group === current,
+      }))}
+    />
   );
 }
 
@@ -69,7 +61,7 @@ export function BookingList({ group }: { group: BookingGroup }) {
   }
   return (
     <div className="flex flex-col gap-4">
-      <ul className="flex flex-col gap-4">
+      <ul className={cardListClass}>
         {bookings.map((booking) => (
           <li key={booking.id}>
             <BookingCard booking={booking} />
@@ -94,18 +86,11 @@ export function BookingList({ group }: { group: BookingGroup }) {
 function BookingCard({ booking }: { booking: BookingSummary }) {
   const status = bookingStatusLabels[booking.status];
   return (
-    <article className="grid overflow-hidden rounded-xl border border-line sm:grid-cols-[200px_1fr]">
-      <PropertyImage
-        image={booking.property.imageUrl}
-        alt={booking.property.name}
-        sizes="(min-width: 640px) 200px, 100vw"
-        className="h-36 sm:h-full"
-      />
-      <div className="flex min-w-0 flex-col gap-1 p-4">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <h2 className="text-lg font-semibold">{booking.property.name}</h2>
-          <Badge tone={status.tone}>{status.label}</Badge>
-        </div>
+    <MediaRow
+      image={booking.property.imageUrl}
+      title={booking.property.name}
+      badge={<Badge tone={status.tone}>{status.label}</Badge>}
+    >
         <p>
           {booking.roomType.name}, {booking.rooms} phòng, {guestsLabel(booking.adults, booking.children)}
         </p>
@@ -116,13 +101,12 @@ function BookingCard({ booking }: { booking: BookingSummary }) {
         {booking.status === "PENDING" && booking.expiresAt ? (
           <p className="text-sm font-medium text-amber-900">Giữ chỗ tới {formatDateTime(booking.expiresAt)}, chưa thanh toán</p>
         ) : null}
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-          <strong className="text-lg">{formatMoney(booking.totalAmount)}</strong>
+        <div className="mt-auto flex flex-wrap items-center pt-2 justify-between gap-3">
+          <strong className="text-xl font-semibold text-brand-600 tabular-nums">{formatMoney(booking.totalAmount)}</strong>
           <LinkButton href={`/account/bookings/${booking.id}`} variant="secondary" aria-label={`Xem chi tiết ${booking.code}`}>
             Xem chi tiết
           </LinkButton>
         </div>
-      </div>
-    </article>
+    </MediaRow>
   );
 }

@@ -38,11 +38,11 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
   return (
     <>
       <SiteHeader returnTo={await currentPath()} />
-      <main id="noi-dung" className="mx-auto w-full max-w-5xl px-4 py-6">
+      <main id="noi-dung" className="mx-auto w-full max-w-5xl px-4 py-8">
         <Link href={backHref} className="inline-flex min-h-11 items-center font-semibold text-brand-700 hover:underline">
           Quay lại chọn phòng
         </Link>
-        <h1 className="mb-4 text-2xl font-bold">Đặt phòng tại {property.name}</h1>
+        <h1 className="page-title mb-5">Hoàn tất đặt phòng</h1>
 
         {!stay ? (
           <EmptyState title="Chưa chọn ngày ở" action={<LinkButton href={backHref}>Chọn ngày</LinkButton>}>
@@ -55,7 +55,7 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
         ) : (
           <>
             <CheckoutSteps current={0} />
-            <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_360px] lg:items-start">
+            <div className="mt-7 grid gap-5 lg:grid-cols-[1fr_23rem] lg:items-start lg:gap-7">
               <div className="lg:order-2">
                 <BookingSummaryCard
                   propertyName={property.name}

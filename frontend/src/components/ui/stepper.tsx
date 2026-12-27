@@ -12,7 +12,7 @@ type StepperProps = {
 };
 
 const buttonClass =
-  "flex size-11 items-center justify-center rounded-full border border-control hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40";
+  "flex size-11 items-center justify-center rounded-full bg-brand-50 text-brand-700 hover:bg-brand-100 disabled:cursor-not-allowed disabled:opacity-40";
 
 export function Stepper({ label, hint, value, min, max, onChange }: StepperProps) {
   return (

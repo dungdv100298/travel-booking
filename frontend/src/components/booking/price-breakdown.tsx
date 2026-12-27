@@ -35,9 +35,9 @@ export function PriceBreakdown({ price, rooms }: { price: Price; rooms: number }
       <Row label="Thuế VAT (10%)" value={formatMoney(price.taxAmount)} />
       <Row label="Phí dịch vụ" value={formatMoney(price.serviceFee)} />
       {price.discountAmount > 0 ? <Row label="Giảm giá" value={`-${formatMoney(price.discountAmount)}`} /> : null}
-      <div className="flex justify-between gap-3 border-t border-line pt-3 text-lg font-bold">
+      <div className="flex items-baseline justify-between gap-3 border-t border-line pt-3 text-lg font-semibold">
         <dt>Tổng</dt>
-        <dd className="tabular-nums">{formatMoney(price.totalAmount)}</dd>
+        <dd className="text-2xl text-brand-600 tabular-nums">{formatMoney(price.totalAmount)}</dd>
       </div>
     </dl>
   );

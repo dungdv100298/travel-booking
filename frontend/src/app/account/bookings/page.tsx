@@ -16,8 +16,8 @@ export default async function BookingsPage({ searchParams }: PageProps<"/account
   return (
     <>
       <SiteHeader />
-      <main id="noi-dung" className="mx-auto w-full max-w-4xl px-4 py-6">
-        <h1 className="mb-4 text-2xl font-bold">Đặt phòng của tôi</h1>
+      <main id="noi-dung" className="mx-auto w-full max-w-5xl px-4 py-8">
+        <h1 className="mb-4 page-title">Đặt phòng của tôi</h1>
         <BookingTabs current={group} />
         <div className="py-6">
           <BookingList key={group} group={group} />

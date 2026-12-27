@@ -1,28 +1,85 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-be-vietnam), system-ui, sans-serif;
+  --font-sans: var(--font-lexend), system-ui, sans-serif;
 
-  --color-brand-50: #eef4ff;
-  --color-brand-100: #dbe7ff;
-  --color-brand-600: #1a56db;
-  --color-brand-700: #1646b6;
-  --color-brand-800: #14398f;
+  /* Xanh biển: thanh đầu trang, giá tiền, link, mục đang chọn. */
+  --color-brand-50: #e2f0ff;
+  --color-brand-100: #c9dff5;
+  --color-brand-600: #0b57bd;
+  --color-brand-700: #0b4a9e;
+  --color-brand-800: #083f8b;
+  --color-brand-900: #0c2a4a;
 
-  --color-ink: #1b2433;
-  --color-muted: #556074;
-  --color-line: #d9dee7;
-  --color-control: #8791a3;
-  --color-surface: #f6f7f9;
+  /* Vàng nắng: chỉ dành cho hành động chính của trang. */
+  --color-sun-100: #ffefc7;
+  --color-sun-400: #ffb21a;
+  --color-sun-500: #f5a300;
+
+  --color-star: #b86e00;
+  --color-ink: #0c2a4a;
+  --color-muted: #4a6482;
+  --color-line: #dce8f4;
+  --color-control: #6d87a3;
+  --color-surface: #f3f8fd;
+
+  /* Khối trắng bo 22px, ảnh bên trong 15px, nút và ô nhập 14px. */
+  --radius-card: 1.375rem;
+  --radius-photo: 0.9375rem;
+  --radius-control: 0.875rem;
+
+  --shadow-float: 0 24px 50px -28px rgb(12 42 74 / 0.5);
+
+  --container-page: 75rem;
+}
+
+/* Dấu tiếng Việt chồng hai tầng nên dòng không được quá sát. */
+@utility display {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+@utility page-title {
+  @apply display text-3xl sm:text-4xl;
+}
+
+/* Khối nội dung trắng trên nền xanh nhạt. */
+@utility card {
+  border-radius: var(--radius-card);
+  background: white;
+}
+
+/* Mũi tên riêng, vì mũi tên của trình duyệt dính sát mép ô. */
+@utility select-arrow {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a6482' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 0.75rem center;
+  background-repeat: no-repeat;
+  background-size: 1.25rem;
+}
+
+/* Ô có nhãn nằm bên trong: điểm đến, ngày, số khách. */
+@utility field-trigger {
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
 }
 
 @layer base {
+  /* Chừa chỗ cho thanh đầu trang và thanh giá dính ở cuối màn hình. */
+  html {
+    scroll-padding: 5.5rem 0 6rem;
+  }
+
   body {
-    @apply bg-white text-base text-ink antialiased;
+    @apply bg-surface text-base text-ink antialiased;
   }
 
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-brand-600;
+    /* Khối nền đậm đổi --focus-ring để viền focus vẫn nhìn thấy. */
+    outline: 2px solid var(--focus-ring, var(--color-brand-600));
+    outline-offset: 2px;
   }
 
   button:not(:disabled),
@@ -31,7 +88,7 @@
   }
 
   dialog::backdrop {
-    background: rgb(15 23 42 / 0.55);
+    background: rgb(12 42 74 / 0.6);
   }
 }
 

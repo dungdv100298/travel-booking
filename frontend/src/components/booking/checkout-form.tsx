@@ -97,8 +97,8 @@ export function CheckoutForm({ property, roomTypeId, stay, totalAmount, defaults
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit((values) => hold.mutate(values))} className="flex flex-col gap-5">
-      <h2 className="text-xl font-bold">Thông tin khách</h2>
+    <form noValidate onSubmit={handleSubmit((values) => hold.mutate(values))} className="card flex flex-col gap-5 p-5 sm:p-7">
+      <h2 className="display text-2xl">Thông tin khách</h2>
       <TextField label="Họ và tên" required autoComplete="name" error={errors.fullName?.message} {...register("fullName")} />
       <TextField
         label="Email"
@@ -136,7 +136,7 @@ export function CheckoutForm({ property, roomTypeId, stay, totalAmount, defaults
         />
       ) : null}
 
-      <Button type="submit" pending={busy} pendingLabel="Đang giữ chỗ…" className="min-h-12 text-base">
+      <Button type="submit" pending={busy} pendingLabel="Đang giữ chỗ…" className="min-h-13 text-base">
         Giữ chỗ 15 phút
       </Button>
       <p className="text-sm text-muted">Bạn chưa bị trừ tiền ở bước này.</p>
@@ -203,7 +203,7 @@ function RoomGone({
   const dates = error.problem.unavailableDates ?? [];
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="card flex flex-col gap-4 p-5 sm:p-7">
       <Alert tone="error" title="Phòng vừa hết">
         {dates.length > 0
           ? `Không còn phòng cho đêm ${dates.map(formatDate).join(", ")}. Bạn chưa bị trừ tiền.`
@@ -222,7 +222,7 @@ function RoomGone({
                   <Link
                     href={`/checkout?${params}`}
                     prefetch={false}
-                    className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-line px-4 py-2 hover:border-brand-600"
+                    className="flex min-h-11 items-center justify-between gap-3 rounded-control bg-surface px-4 py-2 hover:bg-brand-50"
                   >
                     <span className="font-semibold">{room.name}</span>
                     <span>{formatMoney(total)}</span>

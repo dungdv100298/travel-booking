@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { loginHref } from "@/components/session/login-link";
 import { ApiError, errorMessage } from "@/lib/api/error";
-import { Button } from "./button";
+import { Button, buttonClass } from "./button";
 import { EmptyState } from "./feedback";
 
 function titleOf(error: unknown): string {
@@ -28,7 +28,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
           status === 401 ? (
             <a
               href={loginHref(pathname)}
-              className="inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700"
+              className={buttonClass()}
             >
               Đăng nhập lại
             </a>

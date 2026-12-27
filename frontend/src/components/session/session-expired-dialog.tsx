@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonClass } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { loginHref } from "./login-link";
 
@@ -13,7 +14,7 @@ export function SessionExpiredDialog({ onClose }: { onClose: () => void }) {
       </p>
       <a
         href={loginHref(returnTo)}
-        className="flex min-h-11 items-center justify-center rounded-lg bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700"
+        className={buttonClass("primary", "w-full")}
       >
         Đăng nhập lại
       </a>

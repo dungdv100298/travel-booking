@@ -1,6 +1,5 @@
 "use client";
 
-import { Users } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -16,14 +15,11 @@ export function GuestsField({ value, onChange }: { value: Occupancy; onChange: (
         type="button"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className="flex min-h-14 w-full items-center gap-2 rounded-lg border border-control bg-white px-3 py-2 text-left"
+        className="field-trigger flex min-h-15.5 w-full flex-col justify-center px-4 py-2 text-left hover:bg-brand-50"
       >
-        <Users aria-hidden className="size-5 shrink-0 text-muted" />
-        <span className="flex flex-col">
-          <span className="text-sm text-muted">Khách</span>
-          <span className="font-medium">
-            {guestsLabel(value.adults, value.children)}, {value.rooms} phòng
-          </span>
+        <span className="text-sm text-muted">Khách</span>
+        <span className="font-semibold">
+          {guestsLabel(value.adults, value.children)}, {value.rooms} phòng
         </span>
       </button>
       {open ? (

@@ -22,16 +22,16 @@ export function BookingDetail({ initial }: { initial: Booking }) {
   const policy = cancellationPolicies[booking.cancellationPolicy];
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tabular-nums">{booking.code}</h1>
+        <h1 className="page-title tabular-nums">{booking.code}</h1>
         <Badge tone={status.tone}>{status.label}</Badge>
       </div>
 
       {holdState === "holding" || holdState === "checking" ? (
         <div className="flex flex-col gap-3">
-          <HoldTimer remaining={remaining} />
-          <Alert tone="warning">Chưa hỗ trợ thanh toán trực tuyến. Hết thời gian giữ chỗ, phòng sẽ tự động nhả.</Alert>
+          <HoldTimer remaining={remaining} until={booking.expiresAt} />
+          <Alert tone="warning">Chưa hỗ trợ thanh toán trực tuyến. Bạn chưa bị trừ tiền.</Alert>
         </div>
       ) : null}
       {expired ? <Alert tone="warning">Đã hết thời gian giữ chỗ nên phòng được nhả. Bạn chưa bị trừ tiền.</Alert> : null}
@@ -39,8 +39,8 @@ export function BookingDetail({ initial }: { initial: Booking }) {
         <Alert title={`Đã hủy lúc ${formatDateTime(booking.cancellation.at)}`}>Lý do: {booking.cancellation.reason}</Alert>
       ) : null}
 
-      <section aria-labelledby="khach">
-        <h2 id="khach" className="mb-2 text-lg font-bold">
+      <section aria-labelledby="khach" className="card p-5 sm:p-6">
+        <h2 id="khach" className="mb-3 display text-xl">
           Thông tin khách
         </h2>
         <p className="font-semibold">{booking.guest.fullName}</p>
@@ -49,15 +49,15 @@ export function BookingDetail({ initial }: { initial: Booking }) {
         {booking.specialRequests ? <p className="mt-2 whitespace-pre-line">Yêu cầu: {booking.specialRequests}</p> : null}
       </section>
 
-      <section aria-labelledby="gia">
-        <h2 id="gia" className="mb-2 text-lg font-bold">
+      <section aria-labelledby="gia" className="card p-5 sm:p-6">
+        <h2 id="gia" className="mb-3 display text-xl">
           Chi tiết giá
         </h2>
         <PriceBreakdown price={booking.price} rooms={booking.rooms} />
       </section>
 
-      <section aria-labelledby="huy">
-        <h2 id="huy" className="mb-2 text-lg font-bold">
+      <section aria-labelledby="huy" className="card p-5 sm:p-6">
+        <h2 id="huy" className="mb-3 display text-xl">
           Chính sách hủy: {policy.label}
         </h2>
         <ul className="list-disc pl-5">
@@ -67,8 +67,8 @@ export function BookingDetail({ initial }: { initial: Booking }) {
         </ul>
       </section>
 
-      <section aria-labelledby="lich-su">
-        <h2 id="lich-su" className="mb-2 text-lg font-bold">
+      <section aria-labelledby="lich-su" className="card p-5 sm:p-6">
+        <h2 id="lich-su" className="mb-3 display text-xl">
           Lịch sử trạng thái
         </h2>
         <ol className="flex flex-col gap-2 border-l-2 border-line pl-4">
@@ -84,7 +84,7 @@ export function BookingDetail({ initial }: { initial: Booking }) {
         </ol>
       </section>
 
-      <div className="flex flex-wrap gap-3">
+      <div className="mt-2 flex flex-wrap gap-3">
         {canCancel ? (
           <Button variant="danger" onClick={() => setCancelling(true)}>
             Hủy đặt phòng

@@ -17,11 +17,11 @@ type Props = {
 
 export function BookingSummaryCard({ propertyName, address, image, roomName, stay, checkInTime, checkOutTime, children }: Props) {
   return (
-    <section aria-label="Tóm tắt đặt phòng" className="overflow-hidden rounded-xl border border-line">
-      <PropertyImage image={image} alt={propertyName} sizes="(min-width: 1024px) 360px, 100vw" className="hidden h-40 lg:block" />
-      <div className="flex flex-col gap-4 p-4">
+    <section aria-label="Tóm tắt đặt phòng" className="card p-3">
+      <PropertyImage image={image} alt={propertyName} sizes="(min-width: 1024px) 360px, 100vw" className="h-32 rounded-photo sm:h-44" />
+      <div className="flex flex-col gap-4 px-2 pt-4 pb-2 sm:px-3">
         <div>
-          <h2 className="text-lg font-bold">{propertyName}</h2>
+          <h2 className="display text-2xl">{propertyName}</h2>
           <p className="text-sm text-muted">{address}</p>
         </div>
         <dl className="grid grid-cols-2 gap-3 text-[0.9375rem]">

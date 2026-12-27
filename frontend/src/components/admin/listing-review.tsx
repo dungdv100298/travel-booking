@@ -72,10 +72,10 @@ function Review({ listing }: { listing: ManagedProperty }) {
   const policy = cancellationPolicies[listing.cancellationPolicy];
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold">{listing.name}</h1>
+          <h1 className="page-title">{listing.name}</h1>
           <Badge tone={status.tone}>{status.label}</Badge>
         </div>
         <TypeAndStars type={listing.type} starRating={listing.starRating} />
@@ -103,9 +103,9 @@ function Review({ listing }: { listing: ManagedProperty }) {
       </Block>
 
       <Block title={`Loại phòng (${listing.roomTypes.length})`}>
-        <ul className="flex flex-col divide-y divide-line rounded-xl border border-line">
+        <ul className="flex flex-col divide-y divide-line">
           {listing.roomTypes.map((room) => (
-            <li key={room.id} className="flex flex-wrap justify-between gap-2 p-4">
+            <li key={room.id} className="flex flex-wrap justify-between gap-2 py-3">
               <span>
                 <span className="font-semibold">{room.name}</span>
                 <span className="block text-sm text-muted">
@@ -113,7 +113,7 @@ function Review({ listing }: { listing: ManagedProperty }) {
                   {room.active ? "" : ", ngừng bán"}
                 </span>
               </span>
-              <span className="font-semibold">{formatMoney(room.basePrice)}/đêm</span>
+              <span className="font-semibold tabular-nums">{formatMoney(room.basePrice)}/đêm</span>
             </li>
           ))}
         </ul>
@@ -123,7 +123,7 @@ function Review({ listing }: { listing: ManagedProperty }) {
         <AmenityList
           amenities={[...listing.amenities, ...listing.customAmenities.map((name) => ({ code: `custom-${name}`, name }))]}
         />
-        <ul className="mt-3 list-disc pl-5">
+        <ul className="mt-5 list-disc pl-5">
           <li>
             Nhận phòng từ {listing.checkInTime}, trả phòng trước {listing.checkOutTime}
           </li>
@@ -164,7 +164,7 @@ function Review({ listing }: { listing: ManagedProperty }) {
       ) : null}
 
       {listing.status === "PENDING_REVIEW" ? (
-        <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row">
+        <div className="flex flex-col gap-3 sm:flex-row">
           <Button
             onClick={() => decide.mutate(null)}
             pending={decide.isPending && !rejecting}
@@ -243,8 +243,8 @@ function RejectDialog({ name, pending, failure, onClose, onReject }: RejectDialo
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section>
-      <h2 className="mb-2 text-lg font-bold">{title}</h2>
+    <section className="card p-5 sm:p-6">
+      <h2 className="mb-3 display text-xl">{title}</h2>
       {children}
     </section>
   );

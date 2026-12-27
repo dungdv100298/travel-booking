@@ -1,14 +1,13 @@
 "use client";
 
 import { useInfiniteQuery } from "@tanstack/react-query";
-import clsx from "clsx";
-import Link from "next/link";
 import { PriceFrom } from "@/components/property/property-card";
-import { PropertyImage } from "@/components/property/property-image";
+import { MediaRow, cardListClass } from "@/components/property/media-row";
 import { useApi } from "@/components/session/providers";
 import { Button, LinkButton } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Badge, EmptyState, Loading, Skeleton } from "@/components/ui/feedback";
+import { Tabs } from "@/components/ui/tabs";
 import { unwrap } from "@/lib/api/error";
 import type { ManagedPropertySummary, PropertyStatus } from "@/lib/api/types";
 import { formatDateTime } from "@/lib/dates";
@@ -17,21 +16,14 @@ import { queueTabs } from "./queue-tabs";
 
 export function QueueTabs({ current }: { current: PropertyStatus }) {
   return (
-    <nav aria-label="Lọc theo trạng thái" className="flex overflow-x-auto border-b border-line">
-      {queueTabs.map((tab) => (
-        <Link
-          key={tab.status}
-          href={`/admin/listings?tab=${tab.slug}`}
-          aria-current={tab.status === current ? "page" : undefined}
-          className={clsx(
-            "flex min-h-11 shrink-0 items-center border-b-2 px-4 font-semibold",
-            tab.status === current ? "border-brand-600 text-brand-700" : "border-transparent text-muted hover:text-ink",
-          )}
-        >
-          {tab.label}
-        </Link>
-      ))}
-    </nav>
+    <Tabs
+      label="Lọc theo trạng thái"
+      tabs={queueTabs.map((tab) => ({
+        href: `/admin/listings?tab=${tab.slug}`,
+        label: tab.label,
+        current: tab.status === current,
+      }))}
+    />
   );
 }
 
@@ -62,7 +54,7 @@ export function ListingQueue({ status }: { status: PropertyStatus }) {
   }
   return (
     <div className="flex flex-col gap-4">
-      <ul className="flex flex-col gap-4">
+      <ul className={cardListClass}>
         {listings.map((listing) => (
           <li key={listing.id}>
             <ListingRow listing={listing} />
@@ -87,18 +79,11 @@ export function ListingQueue({ status }: { status: PropertyStatus }) {
 function ListingRow({ listing }: { listing: ManagedPropertySummary }) {
   const status = propertyStatusLabels[listing.status];
   return (
-    <article className="grid overflow-hidden rounded-xl border border-line sm:grid-cols-[180px_1fr]">
-      <PropertyImage
-        image={listing.images[0]}
-        alt={listing.name}
-        sizes="(min-width: 640px) 180px, 100vw"
-        className="h-36 sm:h-full"
-      />
-      <div className="flex min-w-0 flex-col gap-1 p-4">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <h2 className="text-lg font-semibold">{listing.name}</h2>
-          <Badge tone={status.tone}>{status.label}</Badge>
-        </div>
+    <MediaRow
+      image={listing.images[0]}
+      title={listing.name}
+      badge={<Badge tone={status.tone}>{status.label}</Badge>}
+    >
         <p className="text-muted">
           {propertyTypeLabels[listing.type]}, {formatAddress(listing.address)}
         </p>
@@ -108,7 +93,7 @@ function ListingRow({ listing }: { listing: ManagedPropertySummary }) {
         {listing.submittedAt ? (
           <p className="text-sm text-muted">Gửi duyệt lúc {formatDateTime(listing.submittedAt)}</p>
         ) : null}
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-auto flex pt-2 flex-wrap items-center justify-between gap-3">
           <PriceFrom amount={listing.priceFrom} />
           <LinkButton href={`/admin/listings/${listing.id}`} variant="secondary">
             <span>
@@ -117,7 +102,6 @@ function ListingRow({ listing }: { listing: ManagedPropertySummary }) {
             </span>
           </LinkButton>
         </div>
-      </div>
-    </article>
+    </MediaRow>
   );
 }

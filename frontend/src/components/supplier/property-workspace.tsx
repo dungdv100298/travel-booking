@@ -1,10 +1,9 @@
 "use client";
 
-import clsx from "clsx";
-import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { ErrorState } from "@/components/ui/error-state";
 import { Badge, Loading, Skeleton } from "@/components/ui/feedback";
+import { Tabs } from "@/components/ui/tabs";
 import type { ManagedProperty } from "@/lib/api/types";
 import { propertyStatusLabels } from "@/lib/labels";
 import { PropertyForm } from "./property-form";
@@ -41,7 +40,7 @@ export function PropertyWorkspace({ propertyId, tab, roomTypeId, today }: Props)
 
   const property = query.data;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <WorkspaceHeader property={property} tab={tab} />
       {tab !== "calendar" ? <SubmitReview property={property} /> : null}
       {/* key theo version: tải bản mới thì form lấy lại giá trị từ server. */}
@@ -64,24 +63,17 @@ function WorkspaceHeader({ property, tab }: { property: ManagedProperty; tab: Ta
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold">{property.name}</h1>
+        <h1 className="page-title">{property.name}</h1>
         <Badge tone={status.tone}>{status.label}</Badge>
       </div>
-      <nav aria-label="Quản lý chỗ nghỉ" className="flex overflow-x-auto border-b border-line">
-        {tabs.map((item) => (
-          <Link
-            key={item.id}
-            href={`/supplier/properties/${property.id}${item.path}`}
-            aria-current={item.id === tab ? "page" : undefined}
-            className={clsx(
-              "flex min-h-11 shrink-0 items-center border-b-2 px-4 font-semibold",
-              item.id === tab ? "border-brand-600 text-brand-700" : "border-transparent text-muted hover:text-ink",
-            )}
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
+      <Tabs
+        label="Quản lý chỗ nghỉ"
+        tabs={tabs.map((item) => ({
+          href: `/supplier/properties/${property.id}${item.path}`,
+          label: item.label,
+          current: item.id === tab,
+        }))}
+      />
     </div>
   );
 }

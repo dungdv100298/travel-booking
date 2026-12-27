@@ -18,7 +18,7 @@ export function PropertyImage({ image, alt, sizes, preload = false, className }:
   const url = typeof image === "string" ? image : image?.url;
   const caption = typeof image === "string" ? null : image?.caption;
   return (
-    <div className={clsx("relative overflow-hidden bg-slate-100", className)}>
+    <div className={clsx("relative overflow-hidden bg-brand-50", className)}>
       {url && isAllowedImage(url) ? (
         <Image src={url} alt={caption || alt} fill sizes={sizes} preload={preload} className="object-cover" />
       ) : (

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useClientSession } from "./session-context";
 
-export function LogoutButton({ className }: { className?: string }) {
+export function LogoutButton({ variant = "ghost", className }: { variant?: "ghost" | "inverse"; className?: string }) {
   const session = useClientSession();
   const [state, setState] = useState<"idle" | "pending" | "failed">("idle");
   if (!session) return null;
@@ -24,7 +24,7 @@ export function LogoutButton({ className }: { className?: string }) {
 
   return (
     <Button
-      variant="ghost"
+      variant={variant}
       className={className}
       pending={state === "pending"}
       pendingLabel="Đang đăng xuất…"

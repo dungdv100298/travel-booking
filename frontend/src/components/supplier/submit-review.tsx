@@ -46,8 +46,8 @@ export function SubmitReview({ property }: { property: ManagedProperty }) {
   const items = requirements(property);
 
   return (
-    <section aria-labelledby="gui-duyet" className="flex flex-col gap-3 rounded-xl border border-line p-4">
-      <h2 id="gui-duyet" className="text-lg font-bold">
+    <section aria-labelledby="gui-duyet" className="flex flex-col gap-3 card p-5 sm:p-6">
+      <h2 id="gui-duyet" className="display text-xl">
         Gửi duyệt
       </h2>
       {property.status === "REJECTED" ? (
@@ -59,7 +59,7 @@ export function SubmitReview({ property }: { property: ManagedProperty }) {
         {items.map((item) => (
           <li key={item.label} className="flex items-center gap-2">
             {item.done ? (
-              <Check aria-hidden className="size-4 text-green-800" />
+              <Check aria-hidden className="size-4 text-brand-600" />
             ) : (
               <X aria-hidden className="size-4 text-red-700" />
             )}

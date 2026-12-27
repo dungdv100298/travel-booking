@@ -1,7 +1,6 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { MapPin } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useApi } from "@/components/session/providers";
 import { unwrap } from "@/lib/api/error";
@@ -56,10 +55,9 @@ export function DestinationCombobox({ value, onChange, error }: Props) {
 
   return (
     <div className="relative">
-      <label htmlFor={id} className="sr-only">
+      <label htmlFor={id} className="pointer-events-none absolute top-2 left-4 text-sm text-muted">
         Điểm đến
       </label>
-      <MapPin aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted" />
       <input
         id={id}
         type="text"
@@ -72,7 +70,7 @@ export function DestinationCombobox({ value, onChange, error }: Props) {
         aria-activedescendant={showList && active >= 0 ? `${id}-${active}` : undefined}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        className="min-h-15.5 w-full rounded-lg border border-control bg-white py-2 pr-3 pl-10 text-base font-medium placeholder:font-normal placeholder:text-muted"
+        className="field-trigger min-h-15.5 w-full px-4 pt-6.5 pb-1.5 text-base font-semibold placeholder:font-normal placeholder:text-muted"
         value={value.text}
         onChange={(event) => {
           onChange({ text: event.target.value, city: event.target.value.trim() });
@@ -101,7 +99,7 @@ export function DestinationCombobox({ value, onChange, error }: Props) {
         role="listbox"
         aria-label="Gợi ý điểm đến"
         hidden={!showList}
-        className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-lg border border-line bg-white py-1 shadow-lg"
+        className="absolute inset-x-0 top-full z-20 mt-2 max-h-72 overflow-y-auto rounded-2xl bg-white py-2 shadow-float ring-1 ring-line"
       >
         {options.map((option, index) => (
           <li
@@ -118,7 +116,7 @@ export function DestinationCombobox({ value, onChange, error }: Props) {
               choose(index);
             }}
           >
-            <span className="font-medium">{option.city}</span>
+            <span className="font-semibold">{option.city}</span>
             <span className="text-sm text-muted">{option.propertyCount} chỗ nghỉ</span>
           </li>
         ))}
@@ -129,7 +127,7 @@ export function DestinationCombobox({ value, onChange, error }: Props) {
         </p>
       ) : null}
       {error ? (
-        <p id={`${id}-error`} className="mt-1 text-sm font-medium text-red-700">
+        <p id={`${id}-error`} className="mt-1 px-1 text-sm font-medium text-red-700">
           {error}
         </p>
       ) : null}

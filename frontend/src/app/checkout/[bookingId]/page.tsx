@@ -18,10 +18,10 @@ export default async function HoldPage({ params }: PageProps<"/checkout/[booking
   return (
     <>
       <SiteHeader returnTo={await currentPath()} />
-      <main id="noi-dung" className="mx-auto w-full max-w-5xl px-4 py-6">
-        <h1 className="mb-4 text-2xl font-bold">Đặt phòng tại {booking.property.name}</h1>
+      <main id="noi-dung" className="mx-auto w-full max-w-5xl px-4 py-8">
+        <h1 className="page-title mb-5">Hoàn tất đặt phòng</h1>
         <CheckoutSteps current={1} />
-        <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_360px] lg:items-start">
+        <div className="mt-7 grid gap-5 lg:grid-cols-[1fr_23rem] lg:items-start lg:gap-7">
           <HoldPanel initial={booking} />
           <BookingSummaryCard
             propertyName={booking.property.name}

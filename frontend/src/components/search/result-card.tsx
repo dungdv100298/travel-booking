@@ -1,7 +1,6 @@
-import { Check } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AmenityList, TypeAndStars, confirmationLabel } from "@/components/property/facts";
+import { AmenityChips, TypeAndStars, confirmationLabel } from "@/components/property/facts";
 import { PriceFrom } from "@/components/property/property-card";
 import { PropertyImage } from "@/components/property/property-image";
 import { Badge, Skeleton } from "@/components/ui/feedback";
@@ -22,43 +21,38 @@ type ResultCardProps = {
 export function ResultCard({ property, stay, availability, preload }: ResultCardProps) {
   const href = `/property/${property.slug}?${stayParams(stay.occupancy, stay.dates)}`;
   return (
-    <article className="relative grid overflow-hidden rounded-xl border border-line bg-white transition-shadow hover:shadow-lg sm:grid-cols-[240px_1fr]">
+    <article className="card group relative grid gap-x-5 p-3 transition-shadow hover:shadow-float sm:grid-cols-[14rem_1fr] xl:grid-cols-[17rem_1fr_13.5rem]">
       <PropertyImage
         image={property.images[0]}
         alt={property.name}
-        sizes="(min-width: 640px) 240px, 100vw"
+        sizes="(min-width: 1280px) 272px, (min-width: 640px) 224px, 100vw"
         preload={preload}
-        className="h-48 sm:h-full"
+        className="aspect-video rounded-photo sm:row-span-2 sm:aspect-auto sm:min-h-54 xl:row-span-1"
       />
-      <div className="flex min-w-0 flex-col gap-2 p-4">
-        <h2 className="text-lg font-semibold">
-          <Link href={href} className="after:absolute after:inset-0 hover:text-brand-700">
+      <div className="flex min-w-0 flex-col gap-1 px-2 pt-3 sm:px-0 sm:pt-2 sm:pr-3 xl:pr-0">
+        <h2 className="display text-xl">
+          <Link href={href} className="underline-offset-4 after:absolute after:inset-0 after:rounded-card group-hover:underline">
             {property.name}
           </Link>
         </h2>
         <TypeAndStars type={property.type} starRating={property.starRating} />
         <p className="text-sm text-muted">{formatAddress(property.address)}</p>
-        <p className="text-[0.9375rem]">{property.shortDescription}</p>
-        <AmenityList amenities={property.amenities} limit={5} />
-        <ul className="text-sm text-green-800">
-          <li className="flex items-center gap-1.5">
-            <Check aria-hidden className="size-4" />
-            {confirmationLabel(property.confirmationMode)}
-          </li>
-          <li className="flex items-center gap-1.5">
-            <Check aria-hidden className="size-4" />
-            Chính sách hủy: {cancellationPolicies[property.cancellationPolicy].label}
-          </li>
-        </ul>
-        <div className="mt-auto flex justify-end pt-2 text-right">
-          {availability && stay.dates ? (
-            <Suspense fallback={<Skeleton className="h-14 w-40" />}>
-              <CardPrice property={property} dates={stay.dates} availability={availability} />
-            </Suspense>
-          ) : (
-            <PriceFrom amount={property.priceFrom} />
-          )}
-        </div>
+        <p className="my-1.5 text-[0.9375rem]">{property.shortDescription}</p>
+        <AmenityChips amenities={property.amenities} limit={3} />
+      </div>
+      <div className="flex flex-col justify-between gap-3 px-2 pt-3 pb-2 sm:px-0 sm:pr-3 xl:border-l xl:border-line xl:pt-2 xl:pl-5">
+        <p className="text-sm text-muted">
+          {confirmationLabel(property.confirmationMode)}
+          <br />
+          Chính sách hủy: {cancellationPolicies[property.cancellationPolicy].label}
+        </p>
+        {availability && stay.dates ? (
+          <Suspense fallback={<Skeleton className="h-16 w-40" />}>
+            <CardPrice property={property} dates={stay.dates} availability={availability} />
+          </Suspense>
+        ) : (
+          <PriceFrom amount={property.priceFrom} />
+        )}
       </div>
     </article>
   );
@@ -90,7 +84,7 @@ async function CardPrice({
   const best = offers.toSorted((a, b) => a.price.subtotal - b.price.subtotal)[0];
   if (!best) {
     return (
-      <div className="flex flex-col items-end gap-1">
+      <div className="flex flex-col gap-1">
         <Badge tone="danger">Hết phòng</Badge>
         <span className="text-sm text-muted">Mở trang để xem ngày khác</span>
       </div>
@@ -98,13 +92,13 @@ async function CardPrice({
   }
   return (
     <div>
+      {best.availableRooms <= 3 ? (
+        <p className="text-sm font-semibold text-red-700">Chỉ còn {best.availableRooms} phòng</p>
+      ) : null}
       <PriceFrom amount={best.price.averageNightlyPrice} />
       <p className="text-sm text-muted">
         {nightsBetween(dates.checkIn, dates.checkOut)} đêm: {formatMoney(best.price.subtotal)}, chưa gồm thuế và phí
       </p>
-      {best.availableRooms <= 3 ? (
-        <p className="text-sm font-semibold text-red-700">Chỉ còn {best.availableRooms} phòng</p>
-      ) : null}
     </div>
   );
 }

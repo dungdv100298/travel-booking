@@ -1,6 +1,5 @@
 "use client";
 
-import { CalendarDays } from "lucide-react";
 import { useId, useState } from "react";
 import { DayPicker, type DateRange } from "react-day-picker";
 import { vi } from "react-day-picker/locale";
@@ -43,7 +42,7 @@ export function DateRangeField({
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-describedby={error ? errorId : undefined}
-        className="grid min-h-11 w-full grid-cols-2 divide-x divide-line rounded-lg border border-control bg-white text-left"
+        className="group grid min-h-15.5 w-full grid-cols-2 gap-2.5 rounded-control text-left"
       >
         <DateCell label={fromLabel} value={value.from} />
         <DateCell label={toLabel} value={value.to} />
@@ -72,12 +71,9 @@ export function DateRangeField({
 
 function DateCell({ label, value }: { label: string; value: string | null }) {
   return (
-    <span className="flex items-center gap-2 px-3 py-2">
-      <CalendarDays aria-hidden className="hidden size-5 shrink-0 text-muted min-[420px]:block" />
-      <span className="flex flex-col">
-        <span className="text-sm text-muted">{label}</span>
-        <span className="font-medium tabular-nums">{value ? formatDate(value) : "Chọn ngày"}</span>
-      </span>
+    <span className="field-trigger flex flex-col justify-center px-4 py-2 group-hover:bg-brand-50">
+      <span className="text-sm text-muted">{label}</span>
+      <span className="font-semibold tabular-nums">{value ? formatDate(value) : "Chọn ngày"}</span>
     </span>
   );
 }

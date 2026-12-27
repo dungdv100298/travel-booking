@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { useId, type ComponentProps, type ReactNode } from "react";
 
 export const controlClass =
-  "w-full min-h-11 rounded-lg border border-control bg-white px-3 py-2 text-base text-ink placeholder:text-muted aria-invalid:border-red-700 disabled:bg-surface disabled:text-muted";
+  "w-full min-h-12 rounded-control border border-control bg-surface px-4 py-2 text-base text-ink placeholder:text-muted aria-invalid:border-red-700 disabled:bg-line disabled:text-muted";
 
 type FieldChrome = {
   label: ReactNode;
@@ -78,7 +78,7 @@ export function SelectField({ label, hint, error, required, className, ...props 
     <Chrome {...{ id, label, hint, error, required }}>
       <select
         id={id}
-        className={clsx(controlClass, className)}
+        className={clsx(controlClass, "select-arrow pr-10", className)}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         aria-required={required || undefined}

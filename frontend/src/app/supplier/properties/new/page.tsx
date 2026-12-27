@@ -13,7 +13,7 @@ export default function NewPropertyPage() {
       >
         Danh sách chỗ nghỉ
       </Link>
-      <h1 className="mb-6 text-2xl font-bold">Thêm chỗ nghỉ mới</h1>
+      <h1 className="mb-6 page-title">Thêm chỗ nghỉ mới</h1>
       <PropertyForm />
     </>
   );

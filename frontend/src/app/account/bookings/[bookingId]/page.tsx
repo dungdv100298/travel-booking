@@ -20,17 +20,17 @@ export default async function BookingPage({ params }: PageProps<"/account/bookin
   return (
     <>
       <SiteHeader returnTo={await currentPath()} />
-      <main id="noi-dung" className="mx-auto w-full max-w-3xl px-4 py-6">
+      <main id="noi-dung" className="mx-auto w-full max-w-3xl px-4 py-8">
         <Link
           href="/account/bookings"
           className="inline-flex min-h-11 items-center font-semibold text-brand-700 hover:underline"
         >
           Đặt phòng của tôi
         </Link>
-        <section aria-label="Kỳ lưu trú" className="mb-6 rounded-xl border border-line p-4">
-          <h2 className="text-lg font-bold">{property.name}</h2>
+        <section aria-label="Kỳ lưu trú" className="card mb-8 p-5 sm:p-6">
+          <h2 className="display text-2xl">{property.name}</h2>
           <p className="text-muted">{property.address}</p>
-          <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+          <dl className="mt-5 grid gap-5 sm:grid-cols-2">
             <div>
               <dt className="text-sm text-muted">Nhận phòng</dt>
               <dd className="font-semibold">

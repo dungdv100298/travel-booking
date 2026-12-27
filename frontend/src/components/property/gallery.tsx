@@ -1,13 +1,13 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Images } from "lucide-react";
 import { useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import type { Image } from "@/lib/api/types";
 import { PropertyImage } from "./property-image";
 
 const arrowClass =
-  "absolute top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 shadow";
+  "absolute top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white hover:bg-brand-50";
 
 export function Gallery({ images, name }: { images: Image[]; name: string }) {
   const [index, setIndex] = useState<number | null>(null);
@@ -18,8 +18,8 @@ export function Gallery({ images, name }: { images: Image[]; name: string }) {
   const current = index === null ? undefined : images[index];
 
   return (
-    <>
-      <div className="grid gap-2 sm:grid-cols-4 sm:grid-rows-2">
+    <div className="relative">
+      <div className="grid gap-3 sm:grid-cols-4 sm:grid-rows-2">
         {images.slice(0, 5).map((image, position) => (
           <button
             key={`${position}-${image.url}`}
@@ -28,9 +28,9 @@ export function Gallery({ images, name }: { images: Image[]; name: string }) {
             aria-label={`Xem ảnh ${position + 1}: ${image.caption || name}`}
             className={
               position === 0
-                ? "sm:col-span-2 sm:row-span-2"
+                ? "rounded-card sm:col-span-2 sm:row-span-2"
                 : // Điện thoại chỉ hiện ảnh bìa; các ảnh khác xem trong khung phóng to.
-                  "hidden sm:block"
+                  "hidden rounded-card sm:block"
             }
           >
             <PropertyImage
@@ -38,7 +38,7 @@ export function Gallery({ images, name }: { images: Image[]; name: string }) {
               alt={name}
               sizes={position === 0 ? "(min-width: 640px) 50vw, 100vw" : "25vw"}
               preload={position === 0}
-              className={position === 0 ? "h-60 rounded-xl sm:h-100" : "h-49 rounded-xl"}
+              className={position === 0 ? "h-72 rounded-card sm:h-111" : "h-54 rounded-card"}
             />
           </button>
         ))}
@@ -46,8 +46,9 @@ export function Gallery({ images, name }: { images: Image[]; name: string }) {
       <button
         type="button"
         onClick={() => setIndex(0)}
-        className="mt-2 min-h-11 font-semibold text-brand-700 hover:underline"
+        className="absolute right-3 bottom-3 flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-[0.9375rem] font-semibold hover:bg-brand-50"
       >
+        <Images aria-hidden className="size-4" />
         Xem tất cả {images.length} ảnh
       </button>
 
@@ -60,7 +61,7 @@ export function Gallery({ images, name }: { images: Image[]; name: string }) {
             }}
           >
             <div className="relative">
-              <PropertyImage image={current} alt={name} sizes="(min-width: 640px) 512px, 100vw" className="h-72 rounded-lg sm:h-88" />
+              <PropertyImage image={current} alt={name} sizes="(min-width: 640px) 512px, 100vw" className="h-72 rounded-photo sm:h-88" />
               <button type="button" aria-label="Ảnh trước" className={`${arrowClass} left-2`} onClick={() => move(-1)}>
                 <ChevronLeft aria-hidden />
               </button>
@@ -74,6 +75,6 @@ export function Gallery({ images, name }: { images: Image[]; name: string }) {
           </div>
         </Dialog>
       ) : null}
-    </>
+    </div>
   );
 }
