@@ -9,3 +9,6 @@ __pycache__/
 .claude/
 .codex/
 requirements/
+
+# Bản đồ code do Understand Anything tạo
+.ua/
