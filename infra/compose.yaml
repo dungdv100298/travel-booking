@@ -16,6 +16,14 @@ x-service-env: &service-env
   DB_HOST: postgres
   DB_PORT: 5432
   DB_POOL_SIZE: 10
+  MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED: "true"
+  MANAGEMENT_OTLP_METRICS_EXPORT_URL: http://grafana:4318/v1/metrics
+  MANAGEMENT_OTLP_METRICS_EXPORT_STEP: 15s
+  MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://grafana:4318/v1/traces
+  # Dev ghi lại mọi request; production nên để thấp hơn.
+  MANAGEMENT_TRACING_SAMPLING_PROBABILITY: "1.0"
+  # Cần cho p95/p99.
+  MANAGEMENT_METRICS_DISTRIBUTION_PERCENTILESHISTOGRAM_HTTP_SERVER_REQUESTS: "true"
 
 services:
   postgres:
@@ -251,6 +259,15 @@ services:
       api-gateway: {condition: service_healthy}
       redis-session: {condition: service_healthy}
 
+  grafana:
+    image: grafana/otel-lgtm:0.44.0
+    profiles: [app]
+    ports: ["127.0.0.1:3200:3000"]
+    volumes:
+      - grafana-data:/data
+    mem_limit: 1g
+    restart: unless-stopped
+
   # Tạo dữ liệu mẫu qua API rồi dừng; đã có dữ liệu thì không làm gì.
   seed:
     profiles: [app]
@@ -271,6 +288,7 @@ volumes:
   postgres-data:
   redis-session-data:
   kafka-data:
+  grafana-data:
 
 networks:
   default:
