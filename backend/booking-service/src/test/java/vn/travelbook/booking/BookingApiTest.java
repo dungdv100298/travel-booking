@@ -99,6 +99,34 @@ class BookingApiTest extends IntegrationTest {
     }
 
     @Test
+    void sameClientCannotHoldSameStayTwice() {
+        long room = openRoomType(5);
+        LocalDate checkOut = DAY.plusDays(2);
+        long held = book(client, room, DAY, checkOut).id();
+
+        Response again = book(client, room, DAY, checkOut);
+
+        assertThat(again.status()).isEqualTo(409);
+        assertThat(again.code()).isEqualTo("BOOKING_ALREADY_HELD");
+        assertThat(again.<Number>json("$.bookingId").longValue()).isEqualTo(held);
+        assertThat(heldNights(room)).isEqualTo(2);
+        assertThat(book(UUID.randomUUID(), room, DAY, checkOut).status()).as("khách khác").isEqualTo(201);
+        assertThat(book(client, room, DAY, DAY.plusDays(3)).status()).as("ngày khác").isEqualTo(201);
+
+        cancel(client, held);
+        assertThat(book(client, room, DAY, checkOut).status()).as("đã hủy booking cũ").isEqualTo(201);
+    }
+
+    @Test
+    void overdueHoldDoesNotBlockNewBooking() {
+        long room = openRoomType(2);
+        long overdue = book(client, room, DAY, DAY.plusDays(1)).id();
+        jdbc.sql("UPDATE booking SET expires_at = now() - interval '1 second' WHERE id = ?").param(overdue).update();
+
+        assertThat(book(client, room, DAY, DAY.plusDays(1)).status()).isEqualTo(201);
+    }
+
+    @Test
     void failedAttemptDoesNotConsumeIdempotencyKey() {
         long room = openRoomType(1);
         long blocker = book(UUID.randomUUID(), room, DAY, DAY.plusDays(1)).id();

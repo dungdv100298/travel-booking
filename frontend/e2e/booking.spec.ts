@@ -114,6 +114,21 @@ test("mất mạng khi gửi rồi gửi lại thì chỉ có một booking", as
   await expect(page.getByRole("link", { name: /Xem chi tiết/ })).toHaveCount(1);
 });
 
+test("mở hai tab đặt cùng phòng thì tab sau được dẫn tới chỗ đang giữ", async ({ page, context }) => {
+  await login(page, "client1@travelbook.dev", checkoutUrl);
+  const other = await context.newPage();
+  await other.goto(checkoutUrl);
+  for (const tab of [page, other]) await fillGuest(tab);
+
+  await page.getByRole("button", { name: "Giữ chỗ 15 phút" }).click();
+  await page.waitForURL(/\/checkout\/\d+$/);
+  await other.getByRole("button", { name: "Giữ chỗ 15 phút" }).click();
+  await expect(other.getByText("Bạn đang giữ phòng này rồi")).toBeVisible();
+  await other.getByRole("link", { name: "Mở chỗ đang giữ" }).click();
+  await other.waitForURL(page.url());
+  await expect(other.getByRole("timer")).toBeVisible();
+});
+
 test("phòng hết sẵn thì trang chi tiết gợi ý ngày khác hoặc báo hết", async ({ page }) => {
   await mock({ sellOut: 11 });
   await mock({ sellOut: 12 });

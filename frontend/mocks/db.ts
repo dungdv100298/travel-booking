@@ -367,6 +367,19 @@ export class MockDb {
     if (offer.reason === "CAPACITY_EXCEEDED") {
       throw new MockProblem(422, "CAPACITY_EXCEEDED", "Số khách vượt sức chứa của phòng");
     }
+    const held = this.bookings.find(
+      ({ ownerId, booking }) =>
+        ownerId === client.id &&
+        booking.status === "PENDING" &&
+        booking.roomType.id === room.id &&
+        booking.checkIn === request.checkIn &&
+        booking.checkOut === request.checkOut,
+    );
+    if (held) {
+      throw new MockProblem(409, "BOOKING_ALREADY_HELD", "Bạn đang giữ loại phòng này trong đúng ngày đã chọn", {
+        bookingId: held.booking.id,
+      });
+    }
     const nights = this.stayNights(request.checkIn, request.checkOut);
     if (!offer.bookable || !offer.price) {
       throw new MockProblem(409, "ROOM_UNAVAILABLE", "Phòng vừa hết trong khoảng ngày bạn chọn", {

@@ -55,6 +55,8 @@ export interface paths {
          *     - `Idempotency-Key`: tạo một lần cho mỗi lần checkout, giữ nguyên khi gửi lại. Gửi lại đúng nội dung trả
          *       200 kèm booking đã tạo (kể cả khi booking đó đã hủy). Cùng key mà khác nội dung trả 422.
          *       Lần trước trả lỗi thì key chưa bị dùng, gửi lại được.
+         *     - Mỗi khách chỉ giữ một booking PENDING còn hạn cho cùng loại phòng, cùng ngày nhận và trả, kể cả khi
+         *       khác key (mở hai tab). Cần nhiều phòng thì tăng `rooms`.
          *     - `expectedTotalAmount`: tổng tiền khách đang thấy. Nếu gửi và giá đã đổi, trả 409 `PRICE_CHANGED`, không giữ chỗ.
          */
         post: operations["createBooking"];
@@ -388,6 +390,8 @@ export interface components {
             unavailableDates?: string[];
             /** Format: int64 */
             currentTotalAmount?: number;
+            /** Format: int64 */
+            bookingId?: number;
         };
     };
     responses: {
@@ -632,6 +636,7 @@ export interface operations {
             /**
              * @description - `ROOM_UNAVAILABLE`: hết phòng, bị chặn hoặc chưa mở bán; `unavailableDates` liệt kê các đêm đó
              *     - `PRICE_CHANGED`: giá khác `expectedTotalAmount`; `currentTotalAmount` là tổng mới
+             *     - `BOOKING_ALREADY_HELD`: khách đang giữ đúng loại phòng và ngày này; `bookingId` là booking đó
              */
             409: {
                 headers: {

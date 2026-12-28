@@ -92,6 +92,17 @@ class BookingConcurrencyTest extends IntegrationTest {
     }
 
     @Test
+    void manyTabsOfOneClientHoldOnlyOnce() throws Exception {
+        long room = openRoomType(5);
+
+        List<Response> responses = race(30, repeat(30, i -> book(client, room, DAY, DAY.plusDays(2))));
+
+        assertThat(count(responses)).isEqualTo(Map.of(201, 1L, 409, 29L));
+        assertThat(responses).filteredOn(r -> r.status() == 409).allMatch(r -> r.code().equals("BOOKING_ALREADY_HELD"));
+        assertThat(heldNights(room)).isEqualTo(2);
+    }
+
+    @Test
     void expiryRacingWithCancelReleasesRoomOnce() throws Exception {
         long room = openRoomType(2);
         long neighbour = book(UUID.randomUUID(), room, DAY, DAY.plusDays(2)).id();

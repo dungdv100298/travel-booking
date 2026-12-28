@@ -37,7 +37,7 @@ export type PublicCalendarDay = BookingApi["PublicCalendarDay"];
 export type SupplierInventory = BookingApi["SupplierInventory"];
 export type InventoryDay = BookingApi["InventoryDay"];
 export type UpdateInventoryRequest = BookingApi["UpdateInventoryRequest"];
-/** Bản của booking.yaml có thêm `unavailableDates` và `currentTotalAmount`. */
+/** Bản của booking.yaml có thêm `unavailableDates`, `currentTotalAmount` và `bookingId`. */
 export type Problem = BookingApi["Problem"];
 
 export type SearchQuery = NonNullable<ApiPaths["/api/v1/properties"]["get"]["parameters"]["query"]>;

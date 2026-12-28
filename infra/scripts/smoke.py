@@ -100,6 +100,8 @@ def main():
     check("cùng key khác nội dung", outcome(call("POST", "/api/v1/bookings", client1, booking(day(0), day(2)), key)),
           (422, "IDEMPOTENCY_KEY_REUSED"))
     check("phòng đang giữ không còn trống", attic_now()["reason"], "NOT_ENOUGH_ROOMS")
+    check("giữ lại đúng phòng và ngày đang giữ", outcome(call("POST", "/api/v1/bookings", client1, body, str(uuid.uuid4()))),
+          (409, "BOOKING_ALREADY_HELD"))
     check("khoảng ngày chồng nhau", outcome(call("POST", "/api/v1/bookings", client2,
           booking(day(2), day(4)), str(uuid.uuid4()))), (409, "ROOM_UNAVAILABLE"))
     check("booking của người khác", outcome(call("GET", f"/api/v1/bookings/{created['id']}", client2)),
@@ -130,7 +132,8 @@ def main():
         results = list(pool.map(lambda i: call("POST", "/api/v1/bookings", client1 if i % 2 else client2,
                                                booking(day(0), day(3)), str(uuid.uuid4())), range(20)))
     codes = sorted(str(outcome(r)) for r in results)
-    check("20 người tranh phòng cuối", (codes.count("201"), codes.count("(409, 'ROOM_UNAVAILABLE')")), (1, 19))
+    check("20 người tranh phòng cuối", (codes.count("201"), codes.count("(409, 'ROOM_UNAVAILABLE')"),
+                                    codes.count("(409, 'BOOKING_ALREADY_HELD')")), (1, 10, 9))
     for status, winner in results:
         if status == 201:
             for token in (client1, client2):

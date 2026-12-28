@@ -56,7 +56,7 @@ describe("giữ chỗ", () => {
 
   it("phân biệt hết hạn với khách tự hủy", () => {
     const base = createBooking();
-    const { cancellation: known } = state.db.cancelBooking(createBooking().id, client, "Đổi kế hoạch");
+    const { cancellation: known } = state.db.cancelBooking(base.id, client, "Đổi kế hoạch");
     const cancellation = known!;
     const cancelled = (by: "SYSTEM" | "CLIENT") =>
       ({ ...base, status: "CANCELLED", cancellation: { ...cancellation, by } }) satisfies Booking;

@@ -53,24 +53,36 @@ export function CheckoutForm({ property, roomTypeId, stay, totalAmount, defaults
 
   const scope = `${roomTypeId}?${stayParams(stay, stay)}`;
 
+  const send = (values: FormValues) =>
+    unwrap(
+      api.POST("/api/v1/bookings", {
+        params: { header: { "Idempotency-Key": idempotencyKey(scope) } },
+        body: {
+          roomTypeId,
+          checkIn: stay.checkIn,
+          checkOut: stay.checkOut,
+          rooms: stay.rooms,
+          adults: stay.adults,
+          children: stay.children,
+          guest: { fullName: values.fullName, email: values.email, phone: values.phone },
+          specialRequests: values.specialRequests || null,
+          expectedTotalAmount: totalAmount,
+        },
+      }),
+    );
+
   const hold = useMutation({
-    mutationFn: (values: FormValues) =>
-      unwrap(
-        api.POST("/api/v1/bookings", {
-          params: { header: { "Idempotency-Key": idempotencyKey(scope) } },
-          body: {
-            roomTypeId,
-            checkIn: stay.checkIn,
-            checkOut: stay.checkOut,
-            rooms: stay.rooms,
-            adults: stay.adults,
-            children: stay.children,
-            guest: { fullName: values.fullName, email: values.email, phone: values.phone },
-            specialRequests: values.specialRequests || null,
-            expectedTotalAmount: totalAmount,
-          },
-        }),
-      ),
+    mutationFn: async (values: FormValues) => {
+      try {
+        return await send(values);
+      } catch (error) {
+        if (!isApiError(error, "IDEMPOTENCY_KEY_REUSED")) throw error;
+        // Lần trước đã giữ chỗ nhưng mất phản hồi, rồi khách sửa thông tin. Gửi lại bằng key mới:
+        // booking cũ còn giữ thì server trả BOOKING_ALREADY_HELD, đã hủy hoặc hết hạn thì giữ chỗ mới.
+        clearIdempotencyKey(scope);
+        return send(values);
+      }
+    },
     onSuccess: (booking) => {
       clearIdempotencyKey(scope);
       router.replace(`/checkout/${booking.id}`);
@@ -164,13 +176,21 @@ function SubmitError({
       </Alert>
     );
   }
-  if (isApiError(error, "IDEMPOTENCY_KEY_REUSED")) {
+  if (isApiError(error, "BOOKING_ALREADY_HELD")) {
+    const id = error.problem.bookingId;
     return (
-      <Alert tone="warning" title="Lần gửi trước đã giữ chỗ xong">
-        Kết nối bị ngắt trước khi trang nhận được kết quả.{" "}
-        <Link href="/account/bookings" className="font-semibold text-brand-700 underline">
-          Xem đặt phòng của tôi
-        </Link>
+      <Alert tone="warning" title="Bạn đang giữ phòng này rồi">
+        <p>
+          Bạn đã giữ loại phòng này cho đúng ngày đã chọn nên không cần đặt lại. Muốn đổi thông tin khách hoặc số
+          phòng, hãy hủy giữ chỗ đó trước.
+        </p>
+        <LinkButton
+          href={id === undefined ? "/account/bookings" : `/checkout/${id}`}
+          variant="secondary"
+          className="mt-2 w-fit"
+        >
+          Mở chỗ đang giữ
+        </LinkButton>
       </Alert>
     );
   }

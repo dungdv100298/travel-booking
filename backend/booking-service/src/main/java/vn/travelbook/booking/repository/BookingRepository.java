@@ -63,6 +63,23 @@ public class BookingRepository {
                 .optional();
     }
 
+    /** Booking khách đang giữ cho đúng loại phòng và ngày này. Quá hạn mà job chưa nhả thì không tính. */
+    public Optional<Long> findActiveHold(UUID clientId, Long roomTypeId, StayPeriod stay, Instant now) {
+        return jdbc.sql("""
+                SELECT id FROM booking
+                 WHERE client_id = :clientId AND status = 'PENDING' AND room_type_id = :roomTypeId
+                   AND check_in = :checkIn AND check_out = :checkOut AND expires_at > :now
+                 ORDER BY id DESC LIMIT 1
+                """)
+                .param("clientId", clientId)
+                .param("roomTypeId", roomTypeId)
+                .param("checkIn", stay.checkIn())
+                .param("checkOut", stay.checkOut())
+                .param("now", Timestamp.from(now))
+                .query(Long.class)
+                .optional();
+    }
+
     public Hold insertPending(
             UUID clientId,
             String idempotencyKey,

@@ -2,6 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { beforeEach, expect, it, vi } from "vitest";
+import type { CreateBookingRequest } from "@/lib/api/types";
 import { addDays, todayInVietnam } from "@/lib/dates";
 import { client, mockApi, renderApp } from "@/test/render";
 import { CheckoutForm } from "./checkout-form";
@@ -83,6 +84,60 @@ it("gửi lại sau khi mất mạng thì dùng đúng Idempotency-Key cũ", asy
   expect(keys).toHaveLength(2);
   expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
   expect(keys[1]).toBe(keys[0]);
+});
+
+it("đang giữ đúng phòng và ngày này thì dẫn tới booking đó, không giữ thêm", async () => {
+  const user = setup();
+  const { booking } = state.db.createBooking(
+    { roomTypeId: 11, ...stay, guest: { fullName: "An", email: "an@example.com", phone: "0912345678" } },
+    "tab-khac",
+    client,
+  );
+  await user.type(screen.getByLabelText(/Số điện thoại/), "0912345678");
+  await user.click(submit());
+  expect(await screen.findByText("Bạn đang giữ phòng này rồi")).toBeVisible();
+  expect(screen.getByRole("link", { name: "Mở chỗ đang giữ" })).toHaveAttribute("href", `/checkout/${booking.id}`);
+  expect(state.db.listBookings(client, null)).toHaveLength(1);
+});
+
+/** Server giữ chỗ xong nhưng phản hồi bị mất, sau đó khách sửa số điện thoại. */
+async function loseResponseThenEditPhone() {
+  server.use(
+    http.post(
+      "*/api/v1/bookings",
+      async ({ request }) => {
+        const body = (await request.json()) as CreateBookingRequest;
+        state.db.createBooking(body, request.headers.get("idempotency-key")!, client);
+        return HttpResponse.error();
+      },
+      { once: true },
+    ),
+  );
+  const user = setup();
+  const phone = screen.getByLabelText(/Số điện thoại/);
+  await user.type(phone, "0912345678");
+  await user.click(submit());
+  expect(await screen.findByText("Chưa giữ được chỗ")).toBeVisible();
+  await user.clear(phone);
+  await user.type(phone, "0987654321");
+  return user;
+}
+
+it("mất phản hồi rồi sửa thông tin thì dẫn tới chỗ đã giữ", async () => {
+  const user = await loseResponseThenEditPhone();
+  const [held] = state.db.listBookings(client, null);
+  await user.click(submit());
+  expect(await screen.findByRole("link", { name: "Mở chỗ đang giữ" })).toHaveAttribute("href", `/checkout/${held!.id}`);
+  expect(state.db.listBookings(client, null)).toHaveLength(1);
+});
+
+it("booking cũ đã hủy thì không kẹt key cũ, đặt lại được", async () => {
+  const user = await loseResponseThenEditPhone();
+  const [held] = state.db.listBookings(client, null);
+  state.db.cancelBooking(held!.id, client, "Đổi kế hoạch");
+  await user.click(submit());
+  await waitFor(() => expect(router.replace).toHaveBeenCalled());
+  expect(state.db.listBookings(client, ["PENDING"])).toHaveLength(1);
 });
 
 it("hết phòng thì nêu đêm hết và gợi ý loại phòng khác", async () => {

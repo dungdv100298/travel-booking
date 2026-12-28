@@ -116,13 +116,20 @@ public class BookingService {
         }
 
         List<Night> nights = inventory.lock(roomType.roomTypeId(), stay.checkIn(), stay.checkOut());
+        // Request trùng key có thể vừa giữ chỗ xong trong lúc request này chờ khóa.
+        Optional<Created> replayed = replay(clientId, idempotencyKey, hash);
+        if (replayed.isPresent()) {
+            return replayed.get();
+        }
+        // Khác key nhưng cùng khách, cùng phòng, cùng ngày: thường là mở hai tab. Đã khóa các đêm nên không lọt.
+        bookings.findActiveHold(clientId, roomType.roomTypeId(), stay, clock.instant()).ifPresent(id -> {
+            throw ApiException.conflict("BOOKING_ALREADY_HELD", "Bạn đang giữ loại phòng này trong đúng ngày đã chọn")
+                    .with("bookingId", id);
+        });
         List<LocalDate> unavailable = unavailableDates(nights, stay, request.rooms());
         if (!unavailable.isEmpty()) {
-            // Có thể chính request trùng key vừa lấy phòng cuối cùng trong lúc request này chờ khóa.
-            return replay(clientId, idempotencyKey, hash)
-                    .orElseThrow(() -> ApiException.conflict(
-                                    "ROOM_UNAVAILABLE", "Phòng vừa hết trong khoảng ngày bạn chọn")
-                            .with("unavailableDates", unavailable));
+            throw ApiException.conflict("ROOM_UNAVAILABLE", "Phòng vừa hết trong khoảng ngày bạn chọn")
+                    .with("unavailableDates", unavailable);
         }
         PriceBreakdown price = PriceBreakdown.of(
                 nights.stream().map(n -> new NightlyPrice(n.stayDate(), n.price())).toList(), request.rooms());
