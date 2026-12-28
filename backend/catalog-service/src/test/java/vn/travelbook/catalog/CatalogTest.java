@@ -44,7 +44,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import vn.travelbook.catalog.util.Slugs;
 
 /** PostgreSQL và Kafka thật. Mỗi test dùng supplier và thành phố riêng nên không ảnh hưởng nhau. */
-@SpringBootTest
+@SpringBootTest(properties = "springdoc.api-docs.enabled=true")
 @AutoConfigureMockMvc
 @Testcontainers
 class CatalogTest {
@@ -108,6 +108,16 @@ class CatalogTest {
 
     final UUID supplier = UUID.randomUUID();
     final String city = "Thành phố " + supplier.toString().substring(0, 8);
+
+    @Test
+    void apiDocsListQueryFieldsAndHideTokenDetails() throws Exception {
+        String docs = mvc.perform(get("/v3/api-docs")).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(JsonPath.<List<String>>read(docs, "$.paths['/api/v1/properties'].get.parameters[*].name"))
+                .contains("city", "minPrice", "sort", "page");
+        assertThat(JsonPath.<List<String>>read(docs, "$.paths['/api/v1/supplier/properties'].get.parameters[*].name"))
+                .containsExactlyInAnyOrder("status", "cursor", "limit");
+    }
 
     @Test
     void listingGoesLiveOnlyAfterApproval() {

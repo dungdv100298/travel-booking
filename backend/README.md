@@ -28,6 +28,12 @@ Muốn chạy tất cả bằng Docker thì xem [infra/README.md](../infra/READM
 
 "Khung" nghĩa là chạy được, có health và database riêng (trừ search), chưa có nghiệp vụ.
 
+## Swagger
+
+Mở http://localhost:8090/swagger-ui.html, chọn service ở góc trên bên phải. Để gọi thử API cần đăng nhập, lấy token bằng `../infra/scripts/devauth.py client1` rồi dán vào nút Authorize.
+
+Tài liệu sinh từ controller và chỉ có ở profile `dev`. Đặc tả đầy đủ, gồm ví dụ và mã lỗi, vẫn là [docs/contracts](../docs/contracts). Service mới có API thì thêm route `<tên>-docs` và một dòng `springdoc.swagger-ui.urls` trong `application.yml` của gateway.
+
 ## Tài khoản dev
 
 Mật khẩu chung: `Dev@12345`. Đăng nhập bằng email `<tên>@travelbook.dev`.

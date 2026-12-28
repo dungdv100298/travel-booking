@@ -55,3 +55,15 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}
+springdoc:
+  # Tài liệu API chỉ bật ở profile dev; giao diện Swagger nằm ở api-gateway.
+  api-docs:
+    enabled: false
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+springdoc:
+  api-docs:
+    enabled: true

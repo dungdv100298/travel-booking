@@ -8,7 +8,7 @@ import vn.travelbook.common.security.SecurityConfig;
 
 /** Lỗi, bảo mật và đồng hồ dùng chung cho mọi service. */
 @Configuration
-@Import({SecurityConfig.class, Problems.class, ProblemHandler.class})
+@Import({SecurityConfig.class, Problems.class, ProblemHandler.class, ApiDocs.class})
 public class WebSupport {
 
     @Bean

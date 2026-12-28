@@ -145,6 +145,13 @@ class GatewayTest {
         assertThat(call(HttpMethod.GET, "/actuator/env", null, null).status()).isEqualTo(401);
     }
 
+    @Test
+    void apiDocsAreClosedOutsideDev() {
+        for (String path : List.of("/swagger-ui.html", "/v3/api-docs", "/v3/api-docs/catalog", "/v3/api-docs/booking")) {
+            assertThat(call(HttpMethod.GET, path, null, null).status()).as(path).isEqualTo(401);
+        }
+    }
+
     record Result(int status, String code, Long retryAfter) {}
 
     private Result call(HttpMethod method, String path, String token, String forwardedFor) {

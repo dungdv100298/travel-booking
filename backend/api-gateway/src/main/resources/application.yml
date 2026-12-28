@@ -30,6 +30,19 @@ spring:
               uri: ${BOOKING_URL:http://localhost:8103}
               predicates:
                 - Path=/api/v1/availability,/api/v1/room-types/**,/api/v1/bookings/**,/api/v1/supplier/room-types/**
+            # Chỉ mở ở profile dev, xem SwaggerConfig.
+            - id: catalog-docs
+              uri: ${CATALOG_URL:http://localhost:8102}
+              predicates:
+                - Path=/v3/api-docs/catalog
+              filters:
+                - SetPath=/v3/api-docs
+            - id: booking-docs
+              uri: ${BOOKING_URL:http://localhost:8103}
+              predicates:
+                - Path=/v3/api-docs/booking
+              filters:
+                - SetPath=/v3/api-docs
 server:
   address: ${SERVER_ADDRESS:127.0.0.1}
   port: ${SERVER_PORT:8090}
@@ -92,6 +105,11 @@ travelbook:
         paths: /**
         key: IP
         limit: 100
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
 ---
 spring:
   config:
@@ -100,3 +118,15 @@ spring:
 travelbook:
   rate-limit:
     multiplier: ${RATE_LIMIT_MULTIPLIER:100}
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    # Tải lại trang không phải dán lại token.
+    persist-authorization: true
+    urls:
+      - name: catalog-service
+        url: /v3/api-docs/catalog
+      - name: booking-service
+        url: /v3/api-docs/booking

@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -27,7 +28,7 @@ class PublicCatalogController {
     }
 
     @GetMapping("/properties")
-    PropertySearchPage search(@Valid PropertySearch search) {
+    PropertySearchPage search(@Valid @ParameterObject PropertySearch search) {
         return catalog.search(search);
     }
 
