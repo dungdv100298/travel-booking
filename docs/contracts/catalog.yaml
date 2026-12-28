@@ -31,6 +31,8 @@ paths:
       operationId: searchProperties
       summary: Danh sách property đã duyệt
       description: |
+        Kết quả có thể cũ tối đa khoảng 60 giây do cache. Tồn phòng và giá theo ngày lấy ở booking-service.
+
         `city` và `q` khớp không phân biệt hoa thường, dấu và gạch nối: `Hà Nội`, `ha noi`, `ha-noi` cho cùng kết quả.
         Chưa lọc theo phòng trống. Để hiện giá và phòng còn theo ngày, gọi `GET /api/v1/availability`
         (booking.yaml) một lần với các ID trong trang.

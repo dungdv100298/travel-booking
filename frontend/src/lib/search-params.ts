@@ -1,6 +1,7 @@
 import type { CancellationPolicy, PropertyType, SearchQuery } from "./api/types";
 import { all, first, parseStay, stayParams, type ParsedStay, type RawSearchParams } from "./stay";
 
+/** catalog-service chỉ cache kết quả có đúng cỡ trang này (CachedSearchService.CACHED_SIZE). */
 export const PAGE_SIZE = 12;
 
 const TYPES: readonly PropertyType[] = ["HOTEL", "HOMESTAY", "VILLA", "RESORT", "APARTMENT"];

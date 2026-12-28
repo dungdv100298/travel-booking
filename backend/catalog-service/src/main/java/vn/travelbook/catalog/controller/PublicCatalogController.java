@@ -15,6 +15,7 @@ import vn.travelbook.catalog.dto.PropertySearch;
 import vn.travelbook.catalog.dto.Views.PropertyDetail;
 import vn.travelbook.catalog.dto.Views.PropertySearchPage;
 import vn.travelbook.catalog.repository.CatalogJdbc;
+import vn.travelbook.catalog.service.CachedSearchService;
 import vn.travelbook.catalog.service.PublicCatalogService;
 
 @RestController
@@ -22,14 +23,16 @@ import vn.travelbook.catalog.service.PublicCatalogService;
 class PublicCatalogController {
 
     private final PublicCatalogService catalog;
+    private final CachedSearchService cachedSearch;
 
-    PublicCatalogController(PublicCatalogService catalog) {
+    PublicCatalogController(PublicCatalogService catalog, CachedSearchService cachedSearch) {
         this.catalog = catalog;
+        this.cachedSearch = cachedSearch;
     }
 
     @GetMapping("/properties")
     PropertySearchPage search(@Valid @ParameterObject PropertySearch search) {
-        return catalog.search(search);
+        return cachedSearch.search(search);
     }
 
     @GetMapping("/properties/{idOrSlug}")

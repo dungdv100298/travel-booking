@@ -217,11 +217,13 @@ Service dùng cache-aside: đọc Redis trước, không có thì đọc databas
 | Ảnh, JS, CSS | CDN | 1 năm | Không cần xóa: tên file chứa hash |
 | Trang chi tiết property (phần tĩnh) | Next.js, tag `property:{id}` | 1 giờ | `PropertyUpdated`, `RoomTypeUpdated` |
 | Property và loại phòng | Redis `catalog:property:{id}` | 30 phút | `PropertyUpdated`, `RoomTypeUpdated`, `SupplierSuspended` |
-| Kết quả tìm kiếm | Redis `search:{hash bộ lọc}` | 2 phút | Tự hết hạn |
+| Kết quả tìm kiếm (đã làm) | Redis `search:v1:{hash bộ lọc}` | 60 giây | Tự hết hạn |
 | Gợi ý địa điểm | Redis `suggest:{từ khóa}` | 24 giờ | Tự hết hạn |
 | Lịch giá để xem | Redis `calendar:{roomTypeId}:{tháng}` | 60 giây | `InventoryChanged` |
 | Tiện nghi, mức commission | Caffeine trong từng instance | 5 phút | Tự hết hạn |
 | Session của BFF | Redis `session:{id}` | 30 phút, gia hạn khi hoạt động | Đăng xuất, đổi mật khẩu, khóa tài khoản |
+
+**Kết quả tìm kiếm** chỉ được cache khi `size=12`, trang 1–5, không có từ khóa và khoảng giá, kết quả không quá 100 KB. Các giới hạn này giữ số key và bộ nhớ trong tầm kiểm soát, xem `CachedSearchService`. Không xóa theo event vì một property nằm trong rất nhiều kết quả.
 
 **Không cache:** tồn phòng và giá khi checkout, trạng thái thanh toán, số dư payout, kết quả kiểm tra quyền sở hữu.
 
@@ -246,7 +248,9 @@ Khi chạy nhiều instance Next.js, cache mặc định nằm riêng trong từ
 | Redis ngừng hoạt động | Timeout 100 ms rồi đọc thẳng database, có circuit breaker và giới hạn số request |
 | Elasticsearch ngừng hoạt động | Giữ bản sao kết quả tìm kiếm thêm 3 phút để trả tạm, tổng tuổi không quá 5 phút (NFR-R07) |
 
-Session và cache dùng hai Redis riêng. Cache được phép tự loại key khi đầy bộ nhớ (`allkeys-lfu`), còn session thì không (`noeviction`).
+Session và cache dùng hai Redis riêng. Cache được phép tự loại key khi đầy bộ nhớ, còn session thì không (`noeviction`).
+
+Redis cache còn giữ bộ đếm giới hạn tần suất của gateway (15 phút), nên dùng `volatile-ttl`: key sắp hết hạn bị xóa trước, tức cache tìm kiếm mất trước bộ đếm. Khi thêm cache có TTL từ 15 phút trở lên thì phải tách bộ đếm sang Redis riêng.
 
 ## Authentication và authorization
 

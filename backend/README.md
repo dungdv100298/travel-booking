@@ -57,6 +57,17 @@ Ba tài khoản staff bắt buộc TOTP như production. Thêm secret `KRZGC5TFN
 
 Test tranh chấp phòng nằm ở `BookingConcurrencyTest`: 100 luồng đặt phòng cuối, khoảng ngày chồng nhau, trùng `Idempotency-Key`, hết hạn đua với hủy.
 
+## Cache tìm kiếm
+
+`GET /api/v1/properties` được cache 60 giây trong Redis (`CACHE_REDIS_URL`), nên sửa hoặc duyệt listing xong phải chờ tối đa 1 phút mới thấy ở trang tìm kiếm. Điều kiện cache nằm trong `CachedSearchService`; đổi cấu trúc `PropertySearchPage` thì tăng phiên bản trong `KEY_PREFIX`. Theo dõi bằng metric `catalog_search_cache_total` với nhãn `result`:
+
+| `result` | Ý nghĩa |
+| --- | --- |
+| `hit`, `miss` | Có, không có trong Redis |
+| `shared` | Dùng chung kết quả với một request giống hệt đang chạy |
+| `skipped` | Không thuộc diện cache |
+| `error` | Redis lỗi, tạm đọc thẳng database 5 giây |
+
 ## Quy ước
 
 - Mỗi service chia package theo lớp, chỉ tạo package khi có class. Lớp `*Application` nằm ở package gốc để Spring quét được tất cả:

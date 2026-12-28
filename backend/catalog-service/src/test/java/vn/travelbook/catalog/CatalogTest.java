@@ -37,13 +37,14 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import vn.travelbook.catalog.util.Slugs;
 
-/** PostgreSQL và Kafka thật. Mỗi test dùng supplier và thành phố riêng nên không ảnh hưởng nhau. */
+/** PostgreSQL, Kafka và Redis thật. Mỗi test dùng supplier và thành phố riêng nên không ảnh hưởng nhau. */
 @SpringBootTest(properties = "springdoc.api-docs.enabled=true")
 @AutoConfigureMockMvc
 @Testcontainers
@@ -56,6 +57,9 @@ class CatalogTest {
     @Container
     @ServiceConnection
     static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.3.2");
+
+    @Container
+    static final GenericContainer<?> REDIS = new GenericContainer<>("redis:8.12.2-alpine").withExposedPorts(6379);
 
     record WebCall(String authorization, String body) {}
 
@@ -78,6 +82,7 @@ class CatalogTest {
             exchange.close();
         });
         web.start();
+        registry.add("CACHE_REDIS_URL", () -> "redis://%s:%d/0".formatted(REDIS.getHost(), REDIS.getMappedPort(6379)));
         registry.add("travelbook.web.revalidate-url", () -> "http://127.0.0.1:" + web.getAddress().getPort() + "/revalidate");
         registry.add("travelbook.web.revalidate-secret", () -> "bi-mat-thu-nghiem");
     }
@@ -157,6 +162,20 @@ class CatalogTest {
         assertThat(page.<Integer>json("$.totalPages")).isEqualTo(2);
         assertThat(publicSearch("size=51").<String>json("$.errors[0].field")).isEqualTo("size");
         assertThat(send(get("/api/v1/locations").param("q", unmarked), null).<Integer>json("$[0].propertyCount")).isEqualTo(2);
+    }
+
+    @Test
+    void searchPageIsCachedButOtherReadsStayFresh() {
+        long id = createLive("Tên trong cache", 500_000);
+        String cached = "city=" + Slugs.slugify(city) + "&size=12";
+        Response first = publicSearch(cached);
+        assertThat(ids(first)).containsExactly((int) id);
+
+        update(supplier, id, propertyJson("Tên mới", city, 5, null));
+
+        assertThat(publicSearch(cached).body()).isEqualTo(first.body());
+        assertThat(ids(publicSearch(cached + "&minPrice=1"))).isEmpty();
+        assertThat(send(get("/api/v1/properties/" + id), null).status()).isEqualTo(404);
     }
 
     @Test

@@ -53,7 +53,8 @@ services:
 
   redis-cache:
     image: redis:8.12.2-alpine
-    command: redis-server --maxmemory 64mb --maxmemory-policy allkeys-lfu --save "" --appendonly no
+    # Khi đầy thì xóa key sắp hết hạn trước: mất cache tìm kiếm (60 giây) chứ không mất bộ đếm của gateway (15 phút).
+    command: redis-server --maxmemory 64mb --maxmemory-policy volatile-ttl --save "" --appendonly no
     ports: ["127.0.0.1:6380:6379"]
     healthcheck: &redis-health
       test: ["CMD", "redis-cli", "ping"]
@@ -161,11 +162,13 @@ services:
       <<: *service-env
       SERVER_PORT: 8102
       CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD:-catalog-dev}
+      CACHE_REDIS_URL: redis://redis-cache:6379/0
       WEB_REVALIDATE_URL: http://frontend:3000/api/internal/revalidate
       REVALIDATE_SECRET: ${REVALIDATE_SECRET:-travelbook-revalidate-dev-secret}
     ports: ["127.0.0.1:8102:8102"]
     depends_on:
       postgres: {condition: service_healthy}
+      redis-cache: {condition: service_healthy}
       kafka: {condition: service_healthy}
       keycloak: {condition: service_healthy}
 
