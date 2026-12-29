@@ -1,0 +1,182 @@
+openapi: 3.1.0
+info:
+  title: Travel Booking - Payment API
+  version: 1.0.0
+  description: |
+    Thu tiền và hoàn tiền cho booking. Quy ước chung giống `catalog.yaml`. Luồng đầy đủ: `docs/payment-flow.md`.
+
+    - Một booking có một payment, mỗi payment có nhiều lần trả (attempt).
+    - Payment thành công chưa có nghĩa là booking đã xác nhận: `booking-service` nhận kết quả qua Kafka sau đó
+      một lát. Chỉ báo thành công cho khách khi `GET /api/v1/bookings/{id}` trả `CONFIRMED`.
+servers:
+  - url: http://localhost:8090
+security:
+  - bearerAuth: []
+tags:
+  - name: client
+  - name: gateway
+
+paths:
+  /api/v1/payments:
+    post:
+      tags: [client]
+      operationId: createPayment
+      summary: Tạo một lần trả tiền cho booking PENDING (quyền `booking:create`)
+      description: |
+        Số tiền và hạn trả lấy từ `booking-service`, không nhận từ client. Chuyển trình duyệt sang `redirectUrl`;
+        trả xong khách quay về `/checkout/{bookingId}?payment=return`.
+
+        Lần trả trước thất bại hoặc bị bỏ dở thì gọi lại với `Idempotency-Key` mới. Trùng key trả lại lần trả cũ.
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 8, maxLength: 100, pattern: '^[A-Za-z0-9_-]+$'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreatePaymentRequest'}
+            example: {bookingId: 45231, method: SIMULATOR}
+      responses:
+        '200':
+          description: Lần trả đã tạo, kể cả khi gửi trùng Idempotency-Key
+          content: {application/json: {schema: {$ref: '#/components/schemas/PaymentRedirect'}}}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: |
+            - `ALREADY_PAID`: booking đã được trả tiền
+            - `BOOKING_NOT_PAYABLE`: booking đã hủy hoặc còn dưới 1 phút giữ chỗ
+            - `MANUAL_CONFIRMATION_UNSUPPORTED`: chỗ nghỉ phải xác nhận thủ công, chưa thanh toán được
+          content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}
+        '422':
+          description: '`PAYMENT_METHOD_UNAVAILABLE`: phương thức chưa bật ở môi trường này'
+          content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}
+        '503':
+          description: '`BOOKING_UNAVAILABLE`: chưa kiểm tra được booking, thử lại sau'
+          content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}
+    get:
+      tags: [client]
+      operationId: getMyPayment
+      summary: Tình trạng thanh toán của một booking của tôi
+      parameters:
+        - {name: bookingId, in: query, required: true, schema: {type: integer, format: int64}}
+      responses:
+        '200':
+          description: OK
+          content: {application/json: {schema: {$ref: '#/components/schemas/Payment'}}}
+        '404':
+          description: '`NOT_FOUND`: booking chưa có lần trả nào, hoặc của người khác'
+          content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}
+
+  /api/v1/payments/webhooks/{gateway}:
+    get:
+      tags: [gateway]
+      operationId: paymentWebhook
+      summary: Cổng thanh toán báo kết quả (IPN)
+      description: |
+        Công khai, xác thực bằng chữ ký HMAC-SHA512 trong query string. Luôn trả HTTP 200; `RspCode` theo quy ước
+        của VNPay: `00` đã ghi nhận, `01` không có đơn, `02` đã xử lý trước đó, `04` sai số tiền, `97` sai chữ ký.
+      security: []
+      parameters:
+        - {name: gateway, in: path, required: true, schema: {type: string, enum: [simulator]}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [RspCode, Message]
+                properties:
+                  RspCode: {type: string}
+                  Message: {type: string}
+        '404': {$ref: '#/components/responses/NotFound'}
+
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+
+  responses:
+    ValidationError:
+      description: '`VALIDATION_ERROR`'
+      content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}
+    NotFound:
+      description: '`NOT_FOUND`'
+      content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}
+
+  schemas:
+    PaymentMethod:
+      type: string
+      description: SIMULATOR là cổng giả lập, chỉ có ở profile dev. VNPAY thêm ở đợt 2.
+      enum: [SIMULATOR]
+
+    CreatePaymentRequest:
+      type: object
+      required: [bookingId, method]
+      properties:
+        bookingId: {type: integer, format: int64}
+        method: {$ref: '#/components/schemas/PaymentMethod'}
+
+    PaymentRedirect:
+      type: object
+      required: [paymentId, redirectUrl, expiresAt]
+      properties:
+        paymentId: {type: integer, format: int64}
+        redirectUrl: {type: string, format: uri}
+        expiresAt: {type: string, format: date-time, description: Bằng hạn giữ chỗ của booking}
+
+    Payment:
+      type: object
+      required: [id, bookingId, amount, status, lastAttempt, refunds]
+      properties:
+        id: {type: integer, format: int64}
+        bookingId: {type: integer, format: int64}
+        amount: {type: integer, format: int64}
+        status: {type: string, enum: [PENDING, COMPLETED, PARTIALLY_REFUNDED, REFUNDED]}
+        lastAttempt: {$ref: '#/components/schemas/PaymentAttempt'}
+        refunds: {type: array, items: {$ref: '#/components/schemas/Refund'}}
+
+    PaymentAttempt:
+      type: object
+      required: [method, status, failureReason, createdAt]
+      properties:
+        method: {$ref: '#/components/schemas/PaymentMethod'}
+        status:
+          type: string
+          description: PENDING cũng gồm lần trả khách đã bỏ dở
+          enum: [PENDING, SUCCEEDED, FAILED]
+        failureReason: {type: [string, 'null'], description: Câu tiếng Việt cho khách, chỉ có khi FAILED}
+        createdAt: {type: string, format: date-time}
+
+    Refund:
+      type: object
+      required: [amount, status, reason, createdAt]
+      properties:
+        amount: {type: integer, format: int64}
+        status: {type: string, enum: [PROCESSING, SUCCEEDED]}
+        reason:
+          type: string
+          description: |
+            - `LATE_PAYMENT`: tiền về khi booking đã hủy
+            - `DUPLICATE_PAYMENT`: khách trả hai lần, hoàn lần thừa
+          enum: [LATE_PAYMENT, DUPLICATE_PAYMENT]
+        createdAt: {type: string, format: date-time}
+
+    Problem:
+      type: object
+      required: [title, status, code, detail]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        code: {type: string}
+        detail: {type: string, description: 'Câu tiếng Việt, hiển thị được cho người dùng'}
+        instance: {type: string}
+        traceId: {type: string}
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: {type: string}
+              message: {type: string}

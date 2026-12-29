@@ -88,8 +88,8 @@ test("đăng nhập, tìm phòng, giữ chỗ, đếm ngược, làm mới token
 
   await hold(page);
   await expect(page.getByRole("timer")).toHaveText(/^1[45]:\d\d$/);
-  await expect(page.getByText(total!).filter({ visible: true })).toBeVisible();
-  await expect(page.getByText("Chưa hỗ trợ thanh toán trực tuyến")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Tóm tắt đặt phòng" }).getByText(total!)).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Thanh toán/ })).toBeEnabled();
 
   // Ép access token hết hạn: request kế tiếp phải làm mới với Keycloak thật.
   const sessionId = (await context.cookies()).find((cookie) => cookie.name === "tb_session")!.value;

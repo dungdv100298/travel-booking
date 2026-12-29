@@ -18,17 +18,31 @@ channels:
     description: 'Key: bookingId.'
     messages:
       BookingCreated: {$ref: '#/components/messages/BookingCreated'}
+      BookingConfirmed: {$ref: '#/components/messages/BookingConfirmed'}
       BookingCancelled: {$ref: '#/components/messages/BookingCancelled'}
   inventoryEvents:
     address: booking.inventory-events
     description: 'Key: roomTypeId. Chỉ báo khoảng ngày đã đổi; số liệu mới đọc qua API.'
     messages:
       InventoryChanged: {$ref: '#/components/messages/InventoryChanged'}
+  paymentEvents:
+    address: payment.events
+    description: 'Key: bookingId.'
+    messages:
+      PaymentCompleted: {$ref: '#/components/messages/PaymentCompleted'}
+      RefundCompleted: {$ref: '#/components/messages/RefundCompleted'}
+  paymentCommands:
+    address: payment.commands
+    description: 'Key: bookingId. Lệnh của saga đặt phòng, chỉ payment-service xử lý.'
+    messages:
+      RefundRequested: {$ref: '#/components/messages/RefundRequested'}
 
 operations:
   catalogPublishes: {action: send, channel: {$ref: '#/channels/catalogEvents'}}
   bookingPublishes: {action: send, channel: {$ref: '#/channels/bookingEvents'}}
   inventoryPublishes: {action: send, channel: {$ref: '#/channels/inventoryEvents'}}
+  paymentPublishes: {action: send, channel: {$ref: '#/channels/paymentEvents'}}
+  bookingCommandsPayment: {action: send, channel: {$ref: '#/channels/paymentCommands'}}
 
 components:
   messages:
@@ -96,6 +110,26 @@ components:
                   rooms: {type: integer}
                   totalAmount: {type: integer, format: int64}
                   expiresAt: {type: string, format: date-time}
+    BookingConfirmed:
+      summary: Đã thu tiền và chuyển phòng từ đang giữ sang đã đặt.
+      payload:
+        allOf:
+          - {$ref: '#/components/schemas/Envelope'}
+          - properties:
+              payload:
+                type: object
+                required: [bookingId, code, clientId, supplierId, propertyId, roomTypeId, checkIn, checkOut, rooms, paymentId]
+                properties:
+                  bookingId: {type: integer, format: int64}
+                  code: {type: string}
+                  clientId: {type: string, format: uuid}
+                  supplierId: {type: string, format: uuid}
+                  propertyId: {type: integer, format: int64}
+                  roomTypeId: {type: integer, format: int64}
+                  checkIn: {type: string, format: date}
+                  checkOut: {type: string, format: date}
+                  rooms: {type: integer}
+                  paymentId: {type: integer, format: int64}
     BookingCancelled:
       payload:
         allOf:
@@ -128,6 +162,50 @@ components:
                   propertyId: {type: integer, format: int64}
                   from: {type: string, format: date}
                   to: {type: string, format: date, description: Tính cả ngày này}
+    PaymentCompleted:
+      summary: Đã thu đủ tiền. Mỗi booking phát tối đa một lần; lần trả thừa được hoàn mà không phát event.
+      payload:
+        allOf:
+          - {$ref: '#/components/schemas/Envelope'}
+          - properties:
+              payload:
+                type: object
+                required: [paymentId, bookingId, amount, method, paidAt]
+                properties:
+                  paymentId: {type: integer, format: int64}
+                  bookingId: {type: integer, format: int64}
+                  amount: {type: integer, format: int64}
+                  method: {type: string}
+                  paidAt: {type: string, format: date-time}
+    RefundCompleted:
+      summary: Cổng thanh toán đã nhận hoàn khoản do saga yêu cầu.
+      payload:
+        allOf:
+          - {$ref: '#/components/schemas/Envelope'}
+          - properties:
+              payload:
+                type: object
+                required: [refundId, paymentId, bookingId, amount]
+                properties:
+                  refundId: {type: string, format: uuid}
+                  paymentId: {type: integer, format: int64}
+                  bookingId: {type: integer, format: int64}
+                  amount: {type: integer, format: int64}
+    RefundRequested:
+      summary: Yêu cầu hoàn tiền. refundId giữ nguyên khi gửi lại nên không hoàn hai lần.
+      payload:
+        allOf:
+          - {$ref: '#/components/schemas/Envelope'}
+          - properties:
+              payload:
+                type: object
+                required: [refundId, paymentId, bookingId, amount, reason]
+                properties:
+                  refundId: {type: string, format: uuid}
+                  paymentId: {type: integer, format: int64}
+                  bookingId: {type: integer, format: int64}
+                  amount: {type: integer, format: int64}
+                  reason: {type: string, enum: [LATE_PAYMENT]}
   schemas:
     Envelope:
       type: object

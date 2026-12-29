@@ -30,6 +30,10 @@ spring:
               uri: ${BOOKING_URL:http://localhost:8103}
               predicates:
                 - Path=/api/v1/availability,/api/v1/room-types/**,/api/v1/bookings/**,/api/v1/supplier/room-types/**
+            - id: payment
+              uri: ${PAYMENT_URL:http://localhost:8104}
+              predicates:
+                - Path=/api/v1/payments/**
             # Chỉ mở ở profile dev, xem SwaggerConfig.
             - id: catalog-docs
               uri: ${CATALOG_URL:http://localhost:8102}
@@ -41,6 +45,12 @@ spring:
               uri: ${BOOKING_URL:http://localhost:8103}
               predicates:
                 - Path=/v3/api-docs/booking
+              filters:
+                - SetPath=/v3/api-docs
+            - id: payment-docs
+              uri: ${PAYMENT_URL:http://localhost:8104}
+              predicates:
+                - Path=/v3/api-docs/payment
               filters:
                 - SetPath=/v3/api-docs
 server:
@@ -78,8 +88,15 @@ travelbook:
         paths: /api/v1/bookings
         key: USER
         limit: 10
+      # Cổng thanh toán gọi từ vài IP cho mọi giao dịch nên cần giới hạn riêng, cao hơn nhiều so với tải tối đa
+      # 500 booking/phút. Chữ ký mới là lớp bảo vệ chính.
+      - name: payment-webhook
+        paths: /api/v1/payments/webhooks/**
+        key: IP
+        limit: 30000
       - name: payment
-        paths: /api/v1/payments/**
+        methods: POST
+        paths: /api/v1/payments
         key: USER
         limit: 30
       - name: supplier-write
@@ -98,7 +115,7 @@ travelbook:
         limit: 300
       # NFR không nêu nhóm này. Checkout hỏi trạng thái mỗi 2 giây nên cần khoảng 450 lần mỗi 15 phút.
       - name: authenticated
-        paths: /api/v1/bookings/**,/api/v1/supplier/**
+        paths: /api/v1/bookings/**,/api/v1/payments,/api/v1/supplier/**
         key: USER
         limit: 1000
       - name: public
@@ -130,3 +147,5 @@ springdoc:
         url: /v3/api-docs/catalog
       - name: booking-service
         url: /v3/api-docs/booking
+      - name: payment-service
+        url: /v3/api-docs/payment

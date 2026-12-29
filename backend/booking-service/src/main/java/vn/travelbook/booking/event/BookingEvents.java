@@ -26,6 +26,20 @@ public class BookingEvents {
             long totalAmount,
             Instant expiresAt) {}
 
+    record BookingConfirmed(
+            Long bookingId,
+            String code,
+            UUID clientId,
+            UUID supplierId,
+            Long propertyId,
+            Long roomTypeId,
+            LocalDate checkIn,
+            LocalDate checkOut,
+            int rooms,
+            Long paymentId) {}
+
+    record RefundRequested(UUID refundId, Long paymentId, Long bookingId, long amount, String reason) {}
+
     record BookingCancelled(
             Long bookingId,
             String code,
@@ -49,6 +63,19 @@ public class BookingEvents {
                 hold.id(), hold.code(), hold.clientId(), hold.supplierId(), hold.propertyId(), hold.roomTypeId(),
                 hold.checkIn(), hold.checkOut(), hold.rooms(), totalAmount, expiresAt));
         inventoryChanged(hold);
+    }
+
+    /** Không phát InventoryChanged vì số phòng trống không đổi. */
+    public void confirmed(Hold hold, Long paymentId) {
+        outbox.append(Topics.BOOKING, hold.id(), "BookingConfirmed", new BookingConfirmed(
+                hold.id(), hold.code(), hold.clientId(), hold.supplierId(), hold.propertyId(), hold.roomTypeId(),
+                hold.checkIn(), hold.checkOut(), hold.rooms(), paymentId));
+    }
+
+    /** Tiền về khi booking đã hủy: yêu cầu payment-service hoàn 100%. */
+    public void refundLatePayment(Long bookingId, Long paymentId, UUID refundId, long amount) {
+        outbox.append(Topics.PAYMENT_COMMANDS, bookingId, "RefundRequested",
+                new RefundRequested(refundId, paymentId, bookingId, amount, "LATE_PAYMENT"));
     }
 
     public void cancelled(Hold hold, Actor by, String reason) {

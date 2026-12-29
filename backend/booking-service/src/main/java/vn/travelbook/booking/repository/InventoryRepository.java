@@ -82,18 +82,29 @@ public class InventoryRepository {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void releaseHeld(Long roomTypeId, StayPeriod stay, int rooms) {
+        takeFromHeld(roomTypeId, stay, rooms, 0);
+    }
+
+    /** Khách đã trả tiền: phòng chuyển từ đang giữ sang đã đặt, số phòng trống không đổi. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void bookHeld(Long roomTypeId, StayPeriod stay, int rooms) {
+        takeFromHeld(roomTypeId, stay, rooms, rooms);
+    }
+
+    private void takeFromHeld(Long roomTypeId, StayPeriod stay, int rooms, int booked) {
         lock(roomTypeId, stay.checkIn(), stay.checkOut());
-        int released = jdbc.sql("""
-                UPDATE room_inventory SET held = held - :rooms
+        int changed = jdbc.sql("""
+                UPDATE room_inventory SET held = held - :rooms, booked = booked + :booked
                  WHERE room_type_id = :id AND stay_date >= :from AND stay_date < :to
                 """)
                 .param("id", roomTypeId)
                 .param("from", stay.checkIn())
                 .param("to", stay.checkOut())
                 .param("rooms", rooms)
+                .param("booked", booked)
                 .update();
-        if (released != stay.nights()) {
-            throw new IllegalStateException("Nhả phòng sai số đêm: loại phòng " + roomTypeId + ", " + stay);
+        if (changed != stay.nights()) {
+            throw new IllegalStateException("Chuyển phòng đang giữ sai số đêm: loại phòng " + roomTypeId + ", " + stay);
         }
     }
 

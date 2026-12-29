@@ -194,9 +194,15 @@ services:
       <<: *service-env
       SERVER_PORT: 8104
       PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:-payment-dev}
+      BOOKING_URL: http://booking-service:8103
+      WEB_ORIGIN: http://localhost:3100
+      # Trình duyệt mở trang trả tiền giả lập ở đây; cổng giả lập báo kết quả qua gateway như cổng thật.
+      SIMULATOR_PUBLIC_URL: http://localhost:8104
+      SIMULATOR_IPN_URL: http://api-gateway:8090/api/v1/payments/webhooks/simulator
     ports: ["127.0.0.1:8104:8104"]
     depends_on:
       postgres: {condition: service_healthy}
+      kafka: {condition: service_healthy}
       keycloak: {condition: service_healthy}
 
   search-service:
@@ -233,6 +239,7 @@ services:
       CACHE_REDIS_URL: redis://redis-cache:6379/0
       CATALOG_URL: http://catalog-service:8102
       BOOKING_URL: http://booking-service:8103
+      PAYMENT_URL: http://payment-service:8104
       # Chỉ tin X-Forwarded-For từ container frontend.
       TRUSTED_PROXIES: 172.30.90.10/32
     ports: ["127.0.0.1:8090:8090"]
@@ -241,6 +248,7 @@ services:
       keycloak: {condition: service_healthy}
       catalog-service: {condition: service_healthy}
       booking-service: {condition: service_healthy}
+      payment-service: {condition: service_healthy}
 
   frontend:
     <<: *service

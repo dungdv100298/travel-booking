@@ -9,6 +9,7 @@ import type {
   ManagedProperty,
   ManagedPropertySummary,
   ManagedRoomType,
+  Payment,
   PriceBreakdown,
   PropertyDetail,
   PropertyInput,
@@ -62,6 +63,7 @@ export class MockDb {
   properties: ManagedProperty[] = [];
   private nights = new Map<string, Night>();
   private bookings: StoredBooking[] = [];
+  private payments = new Map<string, Payment>();
   private nextId = 100;
 
   constructor() {
@@ -467,6 +469,80 @@ export class MockDb {
 
   getBooking(id: number, client: Actor): Booking {
     return this.fresh(this.myBooking(id, client));
+  }
+
+  // ---- Thanh toán ----
+
+  /** Trả về mã đơn gửi sang cổng thanh toán. Mỗi mã là một lần trả. */
+  startPayment(bookingId: number, client: Actor): { txnRef: string; payment: Payment; expiresAt: string } {
+    const booking = this.myBooking(bookingId, client);
+    if (booking.status === "CANCELLED" || booking.status === "REFUNDED") {
+      throw new MockProblem(409, "BOOKING_NOT_PAYABLE", "Đặt phòng này đã hủy hoặc hết hạn giữ chỗ");
+    }
+    if (booking.status !== "PENDING") throw new MockProblem(409, "ALREADY_PAID", "Đặt phòng này đã được thanh toán");
+    if (booking.confirmationMode === "MANUAL") {
+      throw new MockProblem(409, "MANUAL_CONFIRMATION_UNSUPPORTED", "Chỗ nghỉ này hiện chưa thanh toán được");
+    }
+    const payment: Payment = this.findPayment(bookingId) ?? {
+      id: this.nextId++,
+      bookingId,
+      amount: booking.price.totalAmount,
+      status: "PENDING",
+      lastAttempt: { method: "SIMULATOR", status: "PENDING", failureReason: null, createdAt: "" },
+      refunds: [],
+    };
+    payment.lastAttempt = {
+      method: "SIMULATOR",
+      status: "PENDING",
+      failureReason: null,
+      createdAt: new Date().toISOString(),
+    };
+    const txnRef = `TB${this.nextId++}`;
+    this.payments.set(txnRef, payment);
+    return { txnRef, payment, expiresAt: booking.expiresAt! };
+  }
+
+  private findPayment(bookingId: number): Payment | undefined {
+    return [...this.payments.values()].find((payment) => payment.bookingId === bookingId);
+  }
+
+  getPayment(bookingId: number, client: Actor): Payment {
+    this.myBooking(bookingId, client);
+    const payment = this.findPayment(bookingId);
+    if (!payment) throw notFound();
+    return payment;
+  }
+
+  /** Cổng thanh toán báo kết quả. Tiền về khi booking đã hủy thì hoàn lại. */
+  settlePayment(txnRef: string, succeeded: boolean) {
+    this.expireHolds();
+    const payment = this.payments.get(txnRef);
+    if (!payment || payment.status !== "PENDING") return;
+    if (!succeeded) {
+      payment.lastAttempt = { ...payment.lastAttempt, status: "FAILED", failureReason: "Thẻ của bạn bị ngân hàng từ chối" };
+      return;
+    }
+    payment.lastAttempt = { ...payment.lastAttempt, status: "SUCCEEDED" };
+    const { booking } = this.bookings.find((item) => item.booking.id === payment.bookingId)!;
+    const at = new Date().toISOString();
+    if (booking.status === "PENDING") {
+      for (const date of this.stayNights(booking.checkIn, booking.checkOut)) {
+        const night = this.night(booking.roomType.id, date);
+        if (night) {
+          night.held -= booking.rooms;
+          night.booked += booking.rooms;
+        }
+      }
+      payment.status = "COMPLETED";
+      booking.status = "CONFIRMED";
+      booking.canCancel = false;
+      booking.expiresAt = null;
+    } else {
+      payment.status = "REFUNDED";
+      payment.refunds.push({ amount: payment.amount, status: "SUCCEEDED", reason: "LATE_PAYMENT", createdAt: at });
+      booking.status = "REFUNDED";
+    }
+    booking.statusHistory.push({ status: booking.status, actor: "SYSTEM", reason: null, at });
   }
 
   cancelBooking(id: number, client: Actor, reason: string): Booking {

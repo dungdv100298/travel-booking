@@ -70,7 +70,7 @@ export function CancelBookingDialog({ booking, onClose }: Props) {
         <p>
           {booking.property.name}, {formatDate(booking.checkIn)} – {formatDate(booking.checkOut)}
         </p>
-        <Alert>Bạn chưa thanh toán nên không có khoản nào phải hoàn. Phòng sẽ được nhả ngay.</Alert>
+        <Alert>Phòng sẽ được nhả ngay. Nếu bạn vừa trả tiền mà chưa có kết quả, tiền sẽ được hoàn lại 100%.</Alert>
         <fieldset aria-describedby={formError ? "loi-ly-do" : undefined}>
           <legend className="mb-1 font-semibold">
             Lý do hủy<span className="text-red-700"> *</span>

@@ -156,15 +156,30 @@ public class BookingRepository {
 
     /** Chuyển trạng thái có điều kiện: hủy, hết hạn và thanh toán đua nhau thì chỉ một bên thắng. */
     public Optional<Hold> cancelPending(Long bookingId, Instant now) {
+        return changeStatus(bookingId, BookingStatus.PENDING, BookingStatus.CANCELLED, now);
+    }
+
+    private Optional<Hold> changeStatus(Long bookingId, BookingStatus from, BookingStatus to, Instant now) {
         return jdbc.sql("""
-                UPDATE booking SET status = 'CANCELLED', updated_at = :now
-                 WHERE id = :id AND status = 'PENDING'
+                UPDATE booking SET status = :to, updated_at = :now
+                 WHERE id = :id AND status = :from
                 RETURNING id, code, client_id, supplier_id, property_id, room_type_id, check_in, check_out, rooms
                 """)
                 .param("id", bookingId)
+                .param("from", from.name())
+                .param("to", to.name())
                 .param("now", Timestamp.from(now))
                 .query(Hold.class)
                 .optional();
+    }
+
+    /** Đã thu tiền. Vẫn nhận khi quá hạn, miễn là phòng chưa nhả. */
+    public Optional<Hold> confirmPending(Long bookingId, Instant now) {
+        return changeStatus(bookingId, BookingStatus.PENDING, BookingStatus.CONFIRMED, now);
+    }
+
+    public Optional<Hold> markRefunded(Long bookingId, Instant now) {
+        return changeStatus(bookingId, BookingStatus.CANCELLED, BookingStatus.REFUNDED, now);
     }
 
     public boolean belongsTo(Long bookingId, UUID clientId) {
@@ -175,9 +190,9 @@ public class BookingRepository {
                 == 1;
     }
 
-    public List<Long> findExpired(Instant now, int limit) {
+    public List<Long> findExpired(Instant expiredBefore, int limit) {
         return jdbc.sql("SELECT id FROM booking WHERE status = 'PENDING' AND expires_at <= ? ORDER BY expires_at LIMIT ?")
-                .params(Timestamp.from(now), limit)
+                .params(Timestamp.from(expiredBefore), limit)
                 .query(Long.class)
                 .list();
     }

@@ -15,6 +15,12 @@ public final class Topics {
     /** Key: roomTypeId. */
     public static final String INVENTORY = "booking.inventory-events";
 
+    /** Key: bookingId. */
+    public static final String PAYMENT = "payment.events";
+
+    /** Key: bookingId. Lệnh của saga đặt phòng gửi cho payment-service. */
+    public static final String PAYMENT_COMMANDS = "payment.commands";
+
     public static final String DLT_SUFFIX = ".DLT";
 
     private Topics() {}

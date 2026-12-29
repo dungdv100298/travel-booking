@@ -14,4 +14,6 @@ travelbook:
     public-get-paths: /api/v1/availability,/api/v1/room-types/*/calendar
   booking:
     hold-duration: 15m
+    # Chờ kết quả của khách trả tiền sát giờ, xem docs/payment-flow.md.
+    expiry-grace: 2m
     expiry-interval: 10s

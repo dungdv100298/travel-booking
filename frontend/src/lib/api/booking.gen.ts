@@ -98,8 +98,8 @@ export interface paths {
         put?: never;
         /**
          * Hủy booking đang PENDING và nhả phòng
-         * @description Booking PENDING chưa thu tiền nên không có hoàn tiền. Hủy booking đã thanh toán, kèm API xem trước
-         *     số tiền hoàn, sẽ thêm ở đợt thanh toán.
+         * @description Booking PENDING chưa ghi nhận tiền. Khách đang trả dở mà hủy thì tiền về sau được hoàn 100%, xem
+         *     `payment.yaml`. Hủy booking đã thanh toán, kèm API xem trước số tiền hoàn, chưa có.
          */
         post: operations["cancelBooking"];
         delete?: never;
@@ -138,7 +138,7 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
-         * @description Đợt này chỉ phát sinh PENDING và CANCELLED.
+         * @description PENDING_SUPPLIER, CHECKED_IN, CHECKED_OUT và NO_SHOW chưa phát sinh.
          * @enum {string}
          */
         BookingStatus: "PENDING" | "PENDING_SUPPLIER" | "CONFIRMED" | "CHECKED_IN" | "CHECKED_OUT" | "CANCELLED" | "NO_SHOW" | "REFUNDED";
@@ -279,8 +279,8 @@ export interface components {
             totalAmount: number;
             /**
              * Format: date-time
-             * @description Hạn giữ chỗ, chỉ có khi PENDING. Job nhả phòng chạy mỗi 10 giây nên booking có thể còn PENDING
-             *     vài giây sau hạn; frontend coi là hết hạn ngay khi qua `expiresAt`.
+             * @description Hạn giữ chỗ, chỉ có khi PENDING. Phòng được nhả sau hạn khoảng 2 phút, để chờ kết quả của khách trả
+             *     tiền sát giờ; trong lúc đó booking vẫn PENDING và có thể chuyển sang CONFIRMED.
              */
             expiresAt: string | null;
             /** Format: date-time */

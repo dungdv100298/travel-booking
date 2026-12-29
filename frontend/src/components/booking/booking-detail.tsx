@@ -10,15 +10,16 @@ import { formatPhone } from "@/lib/phone";
 import { CancelBookingDialog } from "./cancel-booking-dialog";
 import { HoldTimer } from "./hold-timer";
 import { PriceBreakdown } from "./price-breakdown";
-import { useBooking } from "./use-booking";
+import { RefundNotice } from "./refund-notice";
+import { isUnpaid, useBookingPayment } from "./use-payment";
 
 export function BookingDetail({ initial }: { initial: Booking }) {
-  const { booking, remaining, holdState } = useBooking(initial);
+  const { booking, remaining, holdState, payment, confirming } = useBookingPayment(initial);
   const [cancelling, setCancelling] = useState(false);
 
-  const expired = holdState === "expired";
+  const expired = holdState === "expired" && !confirming;
   const status = expired ? { label: "Hết hạn giữ chỗ", tone: "danger" as const } : bookingStatusLabels[booking.status];
-  const canCancel = booking.canCancel && !expired;
+  const canCancel = booking.canCancel && !expired && !confirming;
   const policy = cancellationPolicies[booking.cancellationPolicy];
 
   return (
@@ -28,13 +29,21 @@ export function BookingDetail({ initial }: { initial: Booking }) {
         <Badge tone={status.tone}>{status.label}</Badge>
       </div>
 
-      {holdState === "holding" || holdState === "checking" ? (
+      {confirming ? <Alert>Đã nhận được tiền, đang xác nhận phòng cho bạn.</Alert> : null}
+      {!confirming && (holdState === "holding" || holdState === "checking") ? (
         <div className="flex flex-col gap-3">
           <HoldTimer remaining={remaining} until={booking.expiresAt} />
-          <Alert tone="warning">Chưa hỗ trợ thanh toán trực tuyến. Bạn chưa bị trừ tiền.</Alert>
+          <LinkButton href={`/checkout/${booking.id}`} className="w-full sm:w-fit">
+            Tới trang thanh toán
+          </LinkButton>
         </div>
       ) : null}
-      {expired ? <Alert tone="warning">Đã hết thời gian giữ chỗ nên phòng được nhả. Bạn chưa bị trừ tiền.</Alert> : null}
+      {expired ? (
+        <Alert tone="warning">
+          Đã hết thời gian giữ chỗ nên phòng được nhả.{isUnpaid(payment) ? " Bạn chưa bị trừ tiền." : null}
+        </Alert>
+      ) : null}
+      <RefundNotice booking={booking} payment={payment} />
       {booking.cancellation && !expired ? (
         <Alert title={`Đã hủy lúc ${formatDateTime(booking.cancellation.at)}`}>Lý do: {booking.cancellation.reason}</Alert>
       ) : null}

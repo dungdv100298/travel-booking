@@ -157,7 +157,7 @@ class BookingConcurrencyTest extends IntegrationTest {
     }
 
     private void expire(long bookingId) {
-        jdbc.sql("UPDATE booking SET expires_at = now() - interval '1 second' WHERE id = ?").param(bookingId).update();
+        jdbc.sql("UPDATE booking SET expires_at = now() - interval '3 minutes' WHERE id = ?").param(bookingId).update();
     }
 
     private int held(long room, LocalDate date) {

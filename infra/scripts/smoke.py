@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Kiểm tra luồng chính qua gateway bằng token thật. Cần chạy seed_dev.py trước.
 
-Mỗi lần chạy tự chọn ngày ngẫu nhiên, và hủy các booking nó tạo ra.
+Mỗi lần chạy tự chọn ngày ngẫu nhiên, và hủy các booking nó tạo ra. Riêng booking đã trả tiền chưa có cách hủy
+nên mỗi lần chạy để lại một booking CONFIRMED, một đêm. Phần thanh toán cần cổng giả lập (profile dev).
 """
 import concurrent.futures
 import datetime
@@ -11,6 +12,7 @@ import random
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 
@@ -47,6 +49,90 @@ def outcome(result):
     """Rút gọn thành mã HTTP, kèm code khi là lỗi."""
     status, body = result
     return status if status < 400 else (status, body.get("code"))
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def pay_at_simulator(redirect_url, action):
+    """Bấm một nút trên trang của cổng giả lập; trả về địa chỉ mà cổng đưa khách tới."""
+    page, query = redirect_url.split("?", 1)
+    form = urllib.parse.parse_qsl(query) + [("action", action)]
+    try:
+        urllib.request.build_opener(NoRedirect).open(page, urllib.parse.urlencode(form).encode(), timeout=20)
+    except urllib.error.HTTPError as error:
+        return error.headers.get("Location") if error.code == 303 else f"HTTP {error.code}"
+    return None
+
+
+def wait_until(read, expected, seconds=40):
+    """Kết quả đi qua Kafka nên phải chờ; trả về giá trị đọc được cuối cùng."""
+    deadline = time.monotonic() + seconds
+    while (value := read()) != expected and time.monotonic() < deadline:
+        time.sleep(0.5)
+    return value
+
+
+def check_payments(client1, client2, supplier1, day):
+    hotel = call("GET", "/api/v1/properties/the-grand-ha-noi")[1]
+    room = hotel["roomTypes"][0]
+
+    def hold(offset):
+        status, booking = call("POST", "/api/v1/bookings", client1, {
+            "roomTypeId": room["id"], "checkIn": day(offset), "checkOut": day(offset + 1), "rooms": 1, "adults": 1,
+            "children": 0, "guest": {"fullName": "Khách Thử", "email": "khach@example.com", "phone": "0912 345 678"},
+        }, str(uuid.uuid4()))
+        if status != 201:
+            raise SystemExit(f"Không giữ được phòng để thử thanh toán: {status} {booking}")
+        return booking["id"]
+
+    def start(booking_id, token=client1):
+        return call("POST", "/api/v1/payments", token, {"bookingId": booking_id, "method": "SIMULATOR"}, str(uuid.uuid4()))
+
+    def booking_status(booking_id):
+        return lambda: call("GET", f"/api/v1/bookings/{booking_id}", client1)[1].get("status")
+
+    def payment(booking_id):
+        return call("GET", f"/api/v1/payments?bookingId={booking_id}", client1)[1]
+
+    def nights(offset):
+        calendar = f"/api/v1/supplier/room-types/{room['id']}/inventory?from={day(offset)}&to={day(offset)}"
+        night = call("GET", calendar, supplier1)[1]["days"][0]
+        return night["held"], night["booked"]
+
+    held, booked = nights(10)
+    paid = hold(10)
+    check("trả tiền cho booking của người khác", outcome(start(paid, client2)), (404, "NOT_FOUND"))
+    pay_at_simulator(start(paid)[1]["redirectUrl"], "FAIL")
+    check("thẻ bị từ chối", wait_until(lambda: payment(paid)["lastAttempt"]["status"], "FAILED"), "FAILED")
+    check("thẻ bị từ chối thì vẫn giữ chỗ", booking_status(paid)(), "PENDING")
+    status, created = start(paid)
+    check("tạo lần trả mới", status, 200)
+    forged = created["redirectUrl"].replace("amount=", "amount=1")
+    check("cổng thanh toán từ chối số tiền bị sửa", pay_at_simulator(forged, "SUCCESS"), "HTTP 400")
+    second = start(paid)[1]["redirectUrl"]
+    back = pay_at_simulator(created["redirectUrl"], "DUPLICATE")
+    check("trả tiền xong quay về trang checkout", (back or "").endswith(f"/checkout/{paid}?payment=return"), True)
+    check("trả tiền xong thì xác nhận", wait_until(booking_status(paid), "CONFIRMED"), "CONFIRMED")
+    check("phòng chuyển từ giữ sang đặt", nights(10), (held, booked + 1))
+    check("trả lại booking đã trả", outcome(start(paid)), (409, "ALREADY_PAID"))
+    pay_at_simulator(second, "SUCCESS")
+    check("trả thừa ở tab thứ hai thì hoàn đúng một lần", wait_until(
+        lambda: [(r["reason"], r["status"]) for r in payment(paid)["refunds"]],
+        [("DUPLICATE_PAYMENT", "SUCCEEDED")]), [("DUPLICATE_PAYMENT", "SUCCEEDED")])
+    check("trả thừa không đổi booking", (booking_status(paid)(), payment(paid)["status"]), ("CONFIRMED", "COMPLETED"))
+
+    held, booked = nights(12)
+    late = hold(12)
+    redirect = start(late)[1]["redirectUrl"]
+    call("POST", f"/api/v1/bookings/{late}/cancel", client1, {"reason": "Hủy khi đang trả tiền"})
+    pay_at_simulator(redirect, "SUCCESS")
+    check("tiền về sau khi hủy thì hoàn lại", wait_until(booking_status(late), "REFUNDED"), "REFUNDED")
+    check("hoàn đủ 100%", (payment(late)["status"], payment(late)["refunds"][0]["amount"]),
+          ("REFUNDED", payment(late)["amount"]))
+    check("hoàn tiền không đụng tồn phòng", nights(12), (held, booked))
 
 
 def main():
@@ -139,6 +225,8 @@ def main():
             for token in (client1, client2):
                 call("POST", f"/api/v1/bookings/{winner['id']}/cancel", token, {"reason": "Dọn sau khi thử"})
     check("dọn xong phòng trống lại", attic_now()["bookable"], True)
+
+    check_payments(client1, client2, supplier1, day)
 
     print(f"\n{'Có lỗi: ' + ', '.join(failures) if failures else 'Tất cả đều đạt'}")
     sys.exit(bool(failures))

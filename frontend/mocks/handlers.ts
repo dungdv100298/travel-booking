@@ -6,11 +6,14 @@ import type {
   Booking,
   BookingList,
   CreateBookingRequest,
+  CreatePaymentRequest,
   DayOfWeek,
   Location,
   ManagedProperty,
   ManagedPropertyList,
   ManagedRoomType,
+  Payment,
+  PaymentRedirect,
   PropertyAvailability,
   PropertyDetail,
   PropertyInput,
@@ -200,6 +203,25 @@ export function createHandlers(getDb: () => MockDb, authenticate: (request: Requ
         const { reason } = (await request.json()) as { reason: string };
         return db().cancelBooking(id(params.bookingId), client, reason);
       }),
+    ),
+
+    http.post(
+      "*/api/v1/payments",
+      route<PaymentRedirect>(async ({ request }) => {
+        const client = actor(request, "booking:create");
+        if (!request.headers.get("idempotency-key")) {
+          throw new MockProblem(400, "VALIDATION_ERROR", "Thiếu Idempotency-Key");
+        }
+        const { bookingId } = (await request.json()) as CreatePaymentRequest;
+        const { txnRef, payment, expiresAt } = db().startPayment(bookingId, client);
+        const page = new URL("/simulator", request.url);
+        page.search = new URLSearchParams({ txnRef, bookingId: String(bookingId) }).toString();
+        return { paymentId: payment.id, redirectUrl: page.href, expiresAt };
+      }),
+    ),
+    http.get(
+      "*/api/v1/payments",
+      route<Payment>(({ request, url }) => db().getPayment(id(url.searchParams.get("bookingId")), actor(request))),
     ),
 
     http.get(

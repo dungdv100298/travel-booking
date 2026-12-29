@@ -134,7 +134,7 @@ class BookingApiTest extends IntegrationTest {
         String body = bookingJson(room, DAY, DAY.plusDays(1), "");
         assertThat(book(client, key, body).status()).isEqualTo(409);
 
-        jdbc.sql("UPDATE booking SET expires_at = now() - interval '1 second' WHERE id = ?").param(blocker).update();
+        jdbc.sql("UPDATE booking SET expires_at = now() - interval '3 minutes' WHERE id = ?").param(blocker).update();
         expiryJob.releaseExpired();
 
         assertThat(book(client, key, body).status()).isEqualTo(201);
@@ -170,7 +170,7 @@ class BookingApiTest extends IntegrationTest {
         long room = openRoomType(1);
         long expired = book(client, room, DAY, DAY.plusDays(2)).id();
         long active = book(client, room, DAY.plusDays(5), DAY.plusDays(6)).id();
-        jdbc.sql("UPDATE booking SET expires_at = now() - interval '1 second' WHERE id = ?").param(expired).update();
+        jdbc.sql("UPDATE booking SET expires_at = now() - interval '3 minutes' WHERE id = ?").param(expired).update();
 
         expiryJob.releaseExpired();
 

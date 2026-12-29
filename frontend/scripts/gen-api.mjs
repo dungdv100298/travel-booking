@@ -7,7 +7,7 @@ const contracts = new URL("../../docs/contracts/", import.meta.url);
 const output = new URL("../src/lib/api/", import.meta.url);
 let stale = false;
 
-for (const name of ["catalog", "booking"]) {
+for (const name of ["catalog", "booking", "payment"]) {
   const ast = await openapiTS(new URL(`${name}.yaml`, contracts), { alphabetize: false });
   const content = `// Sinh tự động từ docs/contracts/${name}.yaml bằng \`pnpm gen:api\`. Không sửa tay.\n${astToString(ast)}`;
   const target = new URL(`${name}.gen.ts`, output);

@@ -35,7 +35,7 @@ test("tìm phòng, đăng nhập, giữ chỗ, xem đếm ngược rồi hủy",
   await page.getByRole("button", { name: "Giữ chỗ 15 phút" }).click();
   await page.waitForURL(/\/checkout\/\d+$/);
   await expect(page.getByRole("timer")).toHaveText(/^1[45]:\d\d$/);
-  await expect(page.getByText("Chưa hỗ trợ thanh toán trực tuyến")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Thanh toán 1,955,000₫" })).toBeEnabled();
   await expect(page.getByText("Đặt phòng thành công")).toHaveCount(0);
 
   await page.getByRole("link", { name: "Xem chi tiết đặt phòng" }).click();
@@ -53,6 +53,42 @@ test("tìm phòng, đăng nhập, giữ chỗ, xem đếm ngược rồi hủy",
 
   await page.goto("/account/bookings?tab=da-huy");
   await expect(page.getByRole("heading", { name: "The Grand Hà Nội" })).toBeVisible();
+});
+
+test("thẻ bị từ chối, trả lại thành công thì booking được xác nhận", async ({ page }) => {
+  await login(page, "client1@travelbook.dev", checkoutUrl);
+  await fillGuest(page);
+  await page.getByRole("button", { name: "Giữ chỗ 15 phút" }).click();
+  await page.waitForURL(/\/checkout\/\d+$/);
+
+  await page.getByRole("button", { name: /^Thanh toán/ }).click();
+  await page.getByRole("button", { name: "Thẻ bị từ chối" }).click();
+  await page.waitForURL(/payment=return$/);
+  await expect(page.getByText("Đang xác nhận thanh toán")).toBeVisible();
+  await expect(page.getByText("Thẻ của bạn bị ngân hàng từ chối")).toBeVisible();
+
+  await page.getByRole("button", { name: /^Thanh toán lại/ }).click();
+  await page.getByRole("button", { name: "Trả tiền thành công" }).click();
+  await page.waitForURL(/payment=return$/);
+  await expect(page.getByText("Đặt phòng thành công")).toBeVisible();
+  await expect(page.locator('[aria-current="step"]')).toContainText("Xác nhận");
+
+  await page.getByRole("link", { name: "Xem chi tiết đặt phòng" }).click();
+  await page.waitForURL(/\/account\/bookings\/\d+$/);
+  await expect(page.getByText("Đã xác nhận").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Hủy đặt phòng" })).toHaveCount(0);
+});
+
+test("bỏ dở ở cổng thanh toán thì quay về trả lại được", async ({ page }) => {
+  await login(page, "client1@travelbook.dev", checkoutUrl);
+  await fillGuest(page);
+  await page.getByRole("button", { name: "Giữ chỗ 15 phút" }).click();
+  await page.waitForURL(/\/checkout\/\d+$/);
+  await page.getByRole("button", { name: /^Thanh toán/ }).click();
+  await page.getByRole("button", { name: "Quay lại, không trả tiền" }).click();
+  await page.getByRole("button", { name: "Tôi chưa trả tiền, thanh toán lại" }).click();
+  await expect(page.getByText("Lần thanh toán trước chưa có kết quả")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Thanh toán lại/ })).toBeEnabled();
 });
 
 test("hết phòng giữa lúc điền thông tin", async ({ page }) => {

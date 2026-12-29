@@ -30,6 +30,7 @@ class SwaggerTest {
         String url = "http://127.0.0.1:" + server.getAddress().getPort();
         registry.add("CATALOG_URL", () -> url);
         registry.add("BOOKING_URL", () -> url);
+        registry.add("PAYMENT_URL", () -> url);
         // Không có Redis: gateway vẫn cho request đi qua.
         registry.add("CACHE_REDIS_URL", () -> "redis://127.0.0.1:1/0");
     }
@@ -44,8 +45,9 @@ class SwaggerTest {
         client.get().uri("/swagger-ui.html").exchange().expectStatus().is3xxRedirection();
         client.get().uri("/v3/api-docs/swagger-config").exchange().expectStatus().isOk().expectBody()
                 .jsonPath("$.urls[?(@.url == '/v3/api-docs/catalog')]").exists()
-                .jsonPath("$.urls[?(@.url == '/v3/api-docs/booking')]").exists();
-        for (String service : new String[] {"catalog", "booking"}) {
+                .jsonPath("$.urls[?(@.url == '/v3/api-docs/booking')]").exists()
+                .jsonPath("$.urls[?(@.url == '/v3/api-docs/payment')]").exists();
+        for (String service : new String[] {"catalog", "booking", "payment"}) {
             client.get().uri("/v3/api-docs/" + service).exchange().expectStatus().isOk().expectBody()
                     .jsonPath("$.path").isEqualTo("/v3/api-docs");
         }

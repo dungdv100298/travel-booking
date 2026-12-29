@@ -185,6 +185,13 @@ abstract class IntegrationTest {
                 .single();
     }
 
+    int bookedNights(long roomTypeId) {
+        return jdbc.sql("SELECT coalesce(sum(booked), 0) FROM room_inventory WHERE room_type_id = ?")
+                .param(roomTypeId)
+                .query(Integer.class)
+                .single();
+    }
+
     /** Chạy các việc đồng thời: mọi luồng cùng chờ rồi xuất phát một lúc. */
     static <T> List<T> race(int threads, List<Callable<T>> tasks) throws Exception {
         CountDownLatch start = new CountDownLatch(1);

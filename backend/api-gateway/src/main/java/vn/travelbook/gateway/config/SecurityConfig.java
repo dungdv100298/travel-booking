@@ -28,7 +28,9 @@ class SecurityConfig {
         "/api/v1/locations",
         "/api/v1/amenities",
         "/api/v1/availability",
-        "/api/v1/room-types/*/calendar"
+        "/api/v1/room-types/*/calendar",
+        // Cổng thanh toán không có token; payment-service kiểm tra chữ ký.
+        "/api/v1/payments/webhooks/*"
     };
 
     @Bean
@@ -46,7 +48,7 @@ class SecurityConfig {
                         .pathMatchers(HttpMethod.GET, PUBLIC_GET).permitAll()
                         .pathMatchers("/api/v1/admin/**").hasAnyRole("STAFF", "ADMIN")
                         .pathMatchers("/api/v1/supplier/**").hasRole("SUPPLIER")
-                        .pathMatchers("/api/v1/bookings/**").hasRole("CLIENT")
+                        .pathMatchers("/api/v1/bookings/**", "/api/v1/payments").hasRole("CLIENT")
                         .anyExchange().denyAll())
                 .oauth2ResourceServer(rs -> rs
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(SecurityConfig::authenticate))

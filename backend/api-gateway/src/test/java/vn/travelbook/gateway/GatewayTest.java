@@ -61,6 +61,7 @@ class GatewayTest {
         registry.add("KEYCLOAK_ISSUER", () -> ISSUER);
         registry.add("KEYCLOAK_JWKS_URI", () -> url + "/jwks");
         registry.add("CATALOG_URL", () -> url);
+        registry.add("PAYMENT_URL", () -> url);
         // Cổng không có ai nghe: đóng vai booking-service đang chết.
         registry.add("BOOKING_URL", () -> "http://127.0.0.1:1");
         registry.add("CACHE_REDIS_URL", () -> "redis://%s:%d/0".formatted(REDIS.getHost(), REDIS.getMappedPort(6379)));
@@ -135,6 +136,28 @@ class GatewayTest {
     }
 
     @Test
+    void limitsPaymentCreationButNotStatusOrWebhooks() throws Exception {
+        String user = token("client");
+        for (int i = 0; i < 30; i++) {
+            assertThat(call(HttpMethod.POST, "/api/v1/payments", user, null).status()).isEqualTo(200);
+        }
+
+        assertThat(call(HttpMethod.POST, "/api/v1/payments", user, null).status()).isEqualTo(429);
+        assertThat(call(HttpMethod.GET, "/api/v1/payments?bookingId=1", user, null).status()).isEqualTo(200);
+        // Cổng thanh toán gọi từ một IP cho mọi giao dịch, vượt xa giới hạn 100 của nhóm public.
+        for (int i = 0; i < 150; i++) {
+            assertThat(call(HttpMethod.GET, "/api/v1/payments/webhooks/simulator", null, "203.0.113.50").status()).isEqualTo(200);
+        }
+    }
+
+    @Test
+    void onlyClientsReachPaymentsAndOnlyWebhooksArePublic() throws Exception {
+        assertThat(call(HttpMethod.GET, "/api/v1/payments?bookingId=1", null, null).status()).isEqualTo(401);
+        assertThat(call(HttpMethod.GET, "/api/v1/payments?bookingId=1", token("supplier"), null).status()).isEqualTo(403);
+        assertThat(call(HttpMethod.POST, "/api/v1/payments/webhooks/simulator", null, null).status()).isEqualTo(401);
+    }
+
+    @Test
     void deadServiceBecomes503Problem() throws Exception {
         assertThat(call(HttpMethod.GET, "/api/v1/bookings", token("client"), null)).returns(503, Result::status).returns("SERVICE_UNAVAILABLE", Result::code);
     }
@@ -147,7 +170,7 @@ class GatewayTest {
 
     @Test
     void apiDocsAreClosedOutsideDev() {
-        for (String path : List.of("/swagger-ui.html", "/v3/api-docs", "/v3/api-docs/catalog", "/v3/api-docs/booking")) {
+        for (String path : List.of("/swagger-ui.html", "/v3/api-docs", "/v3/api-docs/catalog", "/v3/api-docs/booking", "/v3/api-docs/payment")) {
             assertThat(call(HttpMethod.GET, path, null, null).status()).as(path).isEqualTo(401);
         }
     }

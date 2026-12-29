@@ -40,6 +40,7 @@ import vn.travelbook.booking.repository.CatalogRefs.PropertyRef;
 import vn.travelbook.booking.repository.CatalogRefs.RoomTypeRef;
 import vn.travelbook.booking.repository.InventoryRepository;
 import vn.travelbook.booking.repository.InventoryRepository.Night;
+import vn.travelbook.booking.repository.SagaRepository;
 import vn.travelbook.common.web.ApiException;
 import vn.travelbook.common.web.CursorPage;
 import vn.travelbook.common.web.Cursors;
@@ -57,6 +58,7 @@ public class BookingService {
     private final InventoryRepository inventory;
     private final BookingRepository bookings;
     private final BookingCancellation cancellation;
+    private final SagaRepository sagas;
     private final BookingEvents events;
     private final TransactionTemplate tx;
     private final JsonMapper json;
@@ -69,6 +71,7 @@ public class BookingService {
             InventoryRepository inventory,
             BookingRepository bookings,
             BookingCancellation cancellation,
+            SagaRepository sagas,
             BookingEvents events,
             TransactionTemplate tx,
             JsonMapper json,
@@ -79,6 +82,7 @@ public class BookingService {
         this.inventory = inventory;
         this.bookings = bookings;
         this.cancellation = cancellation;
+        this.sagas = sagas;
         this.events = events;
         this.tx = tx;
         this.json = json;
@@ -146,6 +150,7 @@ public class BookingService {
         Hold hold = bookings.insertPending(
                 clientId, idempotencyKey, hash, request, property, roomType, price, now, expiresAt);
         bookings.addHistory(hold.id(), BookingStatus.PENDING, Actor.CLIENT, null, now);
+        sagas.start(hold.id(), now);
         events.created(hold, price.totalAmount(), expiresAt);
         return new Created(hold.id(), false);
     }

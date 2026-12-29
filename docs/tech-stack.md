@@ -76,7 +76,7 @@ flowchart TB
 | `user-service` | Hồ sơ khách, hồ sơ pháp lý supplier, phân quyền staff | `SupplierApproved`, `SupplierSuspended` |
 | `catalog-service` | Property, loại phòng, ảnh, tiện nghi, chính sách hủy, duyệt listing | `PropertyUpdated`, `RoomTypeUpdated` |
 | `booking-service` | Tồn phòng và giá theo đêm, booking, coupon, trạng thái saga | `BookingCreated`, `BookingConfirmed`, `BookingCancelled`, `InventoryChanged` |
-| `payment-service` | Giao dịch, hoàn tiền, sổ cái escrow, payout | `PaymentCompleted`, `PaymentFailed`, `RefundCompleted` |
+| `payment-service` | Giao dịch, hoàn tiền, sổ cái escrow, payout | `PaymentCompleted`, `RefundCompleted` |
 | `search-service` | Bản sao phục vụ đọc trong Elasticsearch, dựng lại được từ event | Không phát |
 | `notification-service` | Template, lịch sử gửi, lịch retry | Không phát |
 
@@ -278,7 +278,7 @@ Keycloak xác thực người dùng, gateway kiểm tra token, còn từng servi
 
 - Câu truy vấn luôn kèm chủ sở hữu, ví dụ `WHERE id = :id AND supplier_id = :supplierId`. Không tìm thấy thì trả 404 để không lộ ID có tồn tại.
 - Bảng quyền trong `03-staff-requirements.md` được chuyển thành danh sách quyền gán cho 5 vai trò staff. Ẩn nút trên giao diện chỉ để dễ dùng, không thay cho kiểm tra ở API.
-- Service gọi nhau bằng token riêng (client credentials). Network policy chặn truy cập trực tiếp từ ngoài vào service.
+- `payment-service` gọi `booking-service` bằng token của khách, nên quyền sở hữu booking được kiểm tra ở một chỗ. Lời gọi không gắn với khách nào mới dùng token riêng (client credentials). Network policy chặn truy cập trực tiếp từ ngoài vào service.
 
 ### Bảo vệ dữ liệu
 

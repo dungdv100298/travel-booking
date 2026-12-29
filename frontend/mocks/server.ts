@@ -7,6 +7,7 @@ import { MockOidc } from "./oidc.ts";
 
 const port = Number(process.env.MOCK_PORT ?? 8190);
 const origin = `http://localhost:${port}`;
+const appOrigin = process.env.APP_ORIGIN ?? "http://localhost:3100";
 
 let db = new MockDb();
 const oidc = new MockOidc(origin);
@@ -30,8 +31,30 @@ function control(body: Control): Response {
   return Response.json({ refreshCount: oidc.refreshCount });
 }
 
+/** Trang của cổng thanh toán giả. Báo kết quả trễ một chút, như cổng thật. */
+function simulator(params: URLSearchParams): Response {
+  const action = params.get("action");
+  if (!action) {
+    const fields = [...params].map(([name, value]) => `<input type="hidden" name="${name}" value="${value}">`).join("");
+    const button = (value: string, label: string) => `<button name="action" value="${value}">${label}</button>`;
+    return new Response(
+      `<!DOCTYPE html><html lang="vi"><title>Cổng thanh toán giả</title><form>${fields}` +
+        `${button("SUCCESS", "Trả tiền thành công")}${button("FAIL", "Thẻ bị từ chối")}` +
+        `${button("ABANDON", "Quay lại, không trả tiền")}</form></html>`,
+      { headers: { "content-type": "text/html; charset=utf-8" } },
+    );
+  }
+  const target = db;
+  if (action !== "ABANDON") setTimeout(() => target.settlePayment(params.get("txnRef")!, action === "SUCCESS"), 1_500);
+  return new Response(null, {
+    status: 303,
+    headers: { location: `${appOrigin}/checkout/${Number(params.get("bookingId"))}?payment=return` },
+  });
+}
+
 async function respond(request: Request): Promise<Response> {
-  const { pathname } = new URL(request.url);
+  const { pathname, searchParams } = new URL(request.url);
+  if (pathname === "/simulator") return simulator(searchParams);
   if (pathname === "/__mock") return control(request.method === "POST" ? ((await request.json()) as Control) : {});
   const response = (await oidc.handle(request)) ?? (await getResponse(handlers, request));
   return response ?? Response.json({ title: "Not found", status: 404, code: "NOT_FOUND", detail: pathname }, { status: 404 });

@@ -186,8 +186,8 @@ paths:
       operationId: cancelBooking
       summary: Hủy booking đang PENDING và nhả phòng
       description: |
-        Booking PENDING chưa thu tiền nên không có hoàn tiền. Hủy booking đã thanh toán, kèm API xem trước
-        số tiền hoàn, sẽ thêm ở đợt thanh toán.
+        Booking PENDING chưa ghi nhận tiền. Khách đang trả dở mà hủy thì tiền về sau được hoàn 100%, xem
+        `payment.yaml`. Hủy booking đã thanh toán, kèm API xem trước số tiền hoàn, chưa có.
       requestBody:
         required: true
         content:
@@ -272,7 +272,7 @@ components:
   schemas:
     BookingStatus:
       type: string
-      description: Đợt này chỉ phát sinh PENDING và CANCELLED.
+      description: PENDING_SUPPLIER, CHECKED_IN, CHECKED_OUT và NO_SHOW chưa phát sinh.
       enum: [PENDING, PENDING_SUPPLIER, CONFIRMED, CHECKED_IN, CHECKED_OUT, CANCELLED, NO_SHOW, REFUNDED]
 
     NightlyPrice:
@@ -397,8 +397,8 @@ components:
           type: [string, 'null']
           format: date-time
           description: |
-            Hạn giữ chỗ, chỉ có khi PENDING. Job nhả phòng chạy mỗi 10 giây nên booking có thể còn PENDING
-            vài giây sau hạn; frontend coi là hết hạn ngay khi qua `expiresAt`.
+            Hạn giữ chỗ, chỉ có khi PENDING. Phòng được nhả sau hạn khoảng 2 phút, để chờ kết quả của khách trả
+            tiền sát giờ; trong lúc đó booking vẫn PENDING và có thể chuyển sang CONFIRMED.
         createdAt: {type: string, format: date-time}
 
     BookingList:

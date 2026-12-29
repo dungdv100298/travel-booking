@@ -1,6 +1,6 @@
 # Thiết kế luồng thanh toán
 
-28/12/2026 · **Bản nháp chờ duyệt, chưa có code** · Chi tiết hóa mục "Saga đặt phòng" trong [tech-stack.md](tech-stack.md)
+29/12/2026 · **Đã duyệt; đợt 1 đã có code, đợt 2 đến 4 chưa** · Chi tiết hóa mục "Saga đặt phòng" trong [tech-stack.md](tech-stack.md)
 
 ## Tóm tắt
 
@@ -102,7 +102,7 @@ Khách trả tiền ở phút 14:58 thì IPN có thể đến sau phút 15:00. N
 
 | API | Ai gọi | Ghi chú |
 | --- | --- | --- |
-| `POST /api/v1/payments` | Khách | Header `Idempotency-Key`; body `{bookingId, method: "VNPAY"}`; trả `redirectUrl`, `expiresAt` |
+| `POST /api/v1/payments` | Khách | Header `Idempotency-Key`; body `{bookingId, method}`, đợt 1 chỉ có `SIMULATOR`; trả `redirectUrl`, `expiresAt` |
 | `GET /api/v1/payments?bookingId=` | Khách | Kết quả lần trả gần nhất, lý do lỗi, tiến độ hoàn tiền |
 | `GET /api/v1/payments/webhooks/vnpay` | VNPay | Công khai, xác thực bằng chữ ký HMAC-SHA512 |
 | `GET /api/v1/supplier/bookings` | Supplier | Danh sách chờ xác nhận |
@@ -169,6 +169,16 @@ Không phát `PaymentFailed` như `tech-stack.md` liệt kê: saga không làm g
 - **Trang checkout:** thay thông báo "Chưa hỗ trợ thanh toán trực tuyến" bằng nút thanh toán; thêm trạng thái "Đang xác nhận thanh toán", lỗi và thử lại. Câu "Bạn chưa bị trừ tiền" khi hết giờ chỉ được hiện nếu không có lần trả nào còn treo.
 - **Dev:** VNPay không gọi được vào `localhost`. Thêm cổng giả lập chỉ bật ở profile `dev`, có nút thành công, thất bại, gửi IPN trễ và gửi trùng.
 
+## Đợt 1 đang chạy thế nào
+
+API và event đúng như [payment.yaml](contracts/payment.yaml) và [events.yaml](contracts/events.yaml). Những phần của thiết kế chưa có:
+
+- **Đối soát và trạng thái `EXPIRED`:** IPN mất hẳn thì lần trả nằm ở `PENDING`, phải đợi đợt 2. Cổng giả lập giữ lịch gửi IPN trong bộ nhớ, nên tắt `payment-service` trước khi IPN được gửi cũng là mất IPN.
+- **Hoàn tiền không rõ kết quả:** chuyển thẳng `MANUAL_REVIEW` vì chưa có `querydr` để hỏi lại. Khoản đang gửi dở mà service bị tắt cũng chuyển sau 5 phút. Theo dõi bằng metric `payment.refund.manual.review`.
+- **Bước `AWAITING_SUPPLIER` và `deadline_at`** của `saga_instance`: thêm ở đợt 3.
+
+Cổng giả lập chỉ có bean khi `travelbook.payment.simulator.enabled=true`, và chỉ profile `dev` bật. Ở môi trường khác, `POST /payments` trả `PAYMENT_METHOD_UNAVAILABLE`.
+
 ## Thứ tự làm
 
 | Đợt | Nội dung | Xong khi |
@@ -182,9 +192,11 @@ Trước khi xong đợt 3, booking của property `MANUAL` chưa có ai xác nh
 
 **Chưa gồm:** gửi email, payout và sổ cái escrow, lưu thẻ, MoMo, ZaloPay, chuyển khoản (wireframe cho 2 giờ, trái với giữ chỗ 15 phút), dispute và màn hình hoàn tiền của staff. Khoản `MANUAL_REVIEW` tạm xem bằng cảnh báo và database.
 
-## Cần bạn quyết
+## Đã quyết
 
-| # | Câu hỏi | Đề xuất |
+Cả bốn đề xuất được duyệt ngày 28/12/2026.
+
+| # | Câu hỏi | Quyết định |
 | --- | --- | --- |
 | 1 | Cổng thanh toán đầu tiên | VNPay: một tích hợp dùng được cho cả thẻ nội địa, thẻ quốc tế và QR. Bạn cần tự đăng ký tài khoản sandbox |
 | 2 | Giữ phòng thêm 2 phút sau khi đồng hồ về 0 | Có |

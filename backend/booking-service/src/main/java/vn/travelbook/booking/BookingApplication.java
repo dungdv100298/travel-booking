@@ -18,14 +18,17 @@ public class BookingApplication {
         SpringApplication.run(BookingApplication.class, args);
     }
 
-    /** Khai báo cả topic của catalog để consumer chạy được khi catalog chưa khởi động lần nào. */
+    /** Khai báo cả topic của service khác để consumer chạy được khi service đó chưa khởi động lần nào. */
     @Bean
     KafkaAdmin.NewTopics topics() {
         return new KafkaAdmin.NewTopics(new NewTopic[] {
             Topics.topic(Topics.BOOKING),
             Topics.topic(Topics.INVENTORY),
             Topics.topic(Topics.CATALOG),
-            Topics.deadLetter(Topics.CATALOG)
+            Topics.deadLetter(Topics.CATALOG),
+            Topics.topic(Topics.PAYMENT),
+            Topics.deadLetter(Topics.PAYMENT),
+            Topics.topic(Topics.PAYMENT_COMMANDS)
         });
     }
 }

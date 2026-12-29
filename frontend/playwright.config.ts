@@ -32,7 +32,7 @@ export default defineConfig({
   webServer: real
     ? undefined
     : [
-        { command: "node mocks/server.ts", url: `${MOCK}/__mock`, env: { MOCK_PORT: "8190" } },
+        { command: "node mocks/server.ts", url: `${MOCK}/__mock`, env: { MOCK_PORT: "8190", APP_ORIGIN: baseURL } },
         {
           command: "node scripts/start.mjs",
           url: `${baseURL}/api/health`,

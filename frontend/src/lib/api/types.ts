@@ -1,10 +1,12 @@
 import type { components as BookingComponents, paths as BookingPaths } from "./booking.gen";
 import type { components as CatalogComponents, paths as CatalogPaths } from "./catalog.gen";
+import type { components as PaymentComponents, paths as PaymentPaths } from "./payment.gen";
 
-export type ApiPaths = CatalogPaths & BookingPaths;
+export type ApiPaths = CatalogPaths & BookingPaths & PaymentPaths;
 
 type Catalog = CatalogComponents["schemas"];
 type BookingApi = BookingComponents["schemas"];
+type PaymentApi = PaymentComponents["schemas"];
 
 export type PropertyType = Catalog["PropertyType"];
 export type PropertyStatus = Catalog["PropertyStatus"];
@@ -37,6 +39,10 @@ export type PublicCalendarDay = BookingApi["PublicCalendarDay"];
 export type SupplierInventory = BookingApi["SupplierInventory"];
 export type InventoryDay = BookingApi["InventoryDay"];
 export type UpdateInventoryRequest = BookingApi["UpdateInventoryRequest"];
+export type Payment = PaymentApi["Payment"];
+export type PaymentMethod = PaymentApi["PaymentMethod"];
+export type PaymentRedirect = PaymentApi["PaymentRedirect"];
+export type CreatePaymentRequest = PaymentApi["CreatePaymentRequest"];
 /** Bản của booking.yaml có thêm `unavailableDates`, `currentTotalAmount` và `bookingId`. */
 export type Problem = BookingApi["Problem"];
 
