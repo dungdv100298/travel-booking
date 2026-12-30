@@ -19,7 +19,7 @@ export default async function SupplierLayout({ children }: LayoutProps<"/supplie
       ) : (
         <Forbidden area="khu vực dành cho chủ chỗ nghỉ" />
       )}
-      <SiteFooter />
+      <SiteFooter area="supplier" />
     </>
   );
 }

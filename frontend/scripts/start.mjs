@@ -9,6 +9,7 @@ if (!existsSync(`${standalone}/server.js`)) {
   process.exit(1);
 }
 cpSync(`${root}.next/static`, `${standalone}/.next/static`, { recursive: true });
+cpSync(`${root}public`, `${standalone}/public`, { recursive: true });
 // Biến đã có trong môi trường được ưu tiên hơn file.
 if (existsSync(`${root}.env.local`)) process.loadEnvFile(`${root}.env.local`);
 process.env.PORT ??= "3100";

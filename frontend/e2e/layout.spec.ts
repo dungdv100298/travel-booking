@@ -15,7 +15,7 @@ async function check(page: Page, name: string) {
         const target = element.matches("input[type=checkbox], input[type=radio]") ? element.closest("label") : element;
         if (!target || !target.checkVisibility() || target.closest(".sr-only")) return false;
         // Link trong đoạn văn được WCAG miễn; link phủ cả thẻ có ::after lớn hơn chính nó.
-        if (element.matches("p a, h2 a, h3 a, .sr-only")) return false;
+        if (element.matches("p a, h2 a, h3 a, [data-prose] a, .sr-only")) return false;
         const { width, height } = target.getBoundingClientRect();
         return width > 0 && (width < 43.5 || height < 43.5);
       })
@@ -48,6 +48,13 @@ test("trang công khai", async ({ page }) => {
   await page.getByRole("button", { name: /Nhận phòng/ }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await check(page, "date-picker");
+
+  await page.goto("/");
+  await page.getByRole("link", { name: "Chính sách khách hàng" }).click();
+  await expect(page.getByRole("heading", { name: "KH-5.2 Cách đếm số ngày trước khi nhận phòng" })).toBeVisible();
+  await check(page, "policies");
+  const pdf = await page.request.get((await page.getByRole("link", { name: "Tải bản PDF" }).getAttribute("href"))!);
+  expect(pdf.headers()["content-type"]).toBe("application/pdf");
 });
 
 test("trang của khách", async ({ page }) => {
@@ -80,6 +87,9 @@ test("trang của supplier và staff", async ({ page, context }) => {
   await page.goto("/supplier/properties/1/calendar");
   await expect(page.getByRole("heading", { name: /^Tháng/ })).toBeVisible();
   await check(page, "supplier-calendar");
+  await page.getByRole("link", { name: "Chính sách nhà cung cấp" }).click();
+  await expect(page.getByRole("heading", { name: "NCC-9.3 Công thức và ví dụ số tiền thực nhận" })).toBeVisible();
+  await check(page, "supplier-policies");
 
   await context.clearCookies();
   await login(page, "staff1@travelbook.dev", "/admin/listings");

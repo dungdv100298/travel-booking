@@ -21,6 +21,11 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
+  // src/server/policies.ts đọc các file này lúc chạy.
+  outputFileTracingIncludes: {
+    "/policies": ["./content/policies/*.md"],
+    "/supplier/policies": ["./content/policies/*.md"],
+  },
   // Mọi trang render theo request vì CSP dùng nonce (src/app/layout.tsx), nên không cảnh báo "instant" lúc dev.
   experimental: { instantInsights: { validationLevel: "manual-warning" } },
   env: { IMAGE_HOSTS: imageHosts.join(",") },

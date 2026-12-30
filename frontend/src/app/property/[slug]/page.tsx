@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -139,6 +140,11 @@ export default async function PropertyPage({ params, searchParams }: PageProps<"
                         ))}
                         <li>Phí dịch vụ không được hoàn</li>
                       </ul>
+                      <p className="mt-2">
+                        <Link href="/policies#kh-5" className="font-semibold text-brand-700 hover:underline">
+                          Cách tính ngày, ví dụ và các trường hợp được hoàn thêm
+                        </Link>
+                      </p>
                     </dd>
                   </div>
                   {property.houseRules.length > 0 ? (

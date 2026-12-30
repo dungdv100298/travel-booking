@@ -34,6 +34,7 @@ mật khẩu `Dev@12345`.
 | `pnpm build && pnpm start` | Bản production, chạy giống trong Docker |
 | `pnpm test:e2e` | Playwright với backend giả; cần `pnpm build` trước và Redis ở 6381 (đổi bằng `E2E_REDIS_URL`) |
 | `E2E_TARGET=real pnpm test:e2e` | Playwright với hệ thống thật đang mở ở cổng 3100 |
+| `pnpm gen:policies` | Tạo lại PDF chính sách khi sửa `content/policies`, xem `docs/policies.md` |
 | `pnpm gen:api` | Sinh lại type khi `docs/contracts/` đổi. `pnpm gen:api:check` báo lỗi nếu type đã cũ |
 
 ## Docker
@@ -54,6 +55,7 @@ Container nghe cổng 3000, healthcheck ở `/api/health`. Mọi cấu hình đ�
 | `src/server` | Chỉ chạy ở server: session, OIDC, CSRF, gọi gateway, dữ liệu có cache |
 | `src/components` | Giao diện, chia theo nghiệp vụ |
 | `src/lib` | Ngày, tiền, quyền, client và type của API |
+| `content/policies` | Chính sách khách hàng và nhà cung cấp, nguồn của trang web và PDF |
 | `mocks` | Backend giả theo contract, dùng chung cho test component và Playwright |
 
 ## Điều cần biết khi sửa

@@ -168,6 +168,16 @@ export function PropertyForm({ property, justSaved = false, onSaved }: PropertyF
               <option value="MANUAL">Tôi xác nhận từng đặt phòng</option>
             </SelectField>
           </div>
+          <p>
+            {/* Mở thẻ mới để không mất phần đang nhập. */}
+            <a
+              href="/supplier/policies#ncc-6"
+              target="_blank"
+              className="font-semibold text-brand-700 hover:underline"
+            >
+              Xem tỷ lệ hoàn của từng chính sách hủy (mở thẻ mới)
+            </a>
+          </p>
           <TextArea
             label="Nội quy"
             hint="Mỗi dòng một quy định, ví dụ: Không hút thuốc."
